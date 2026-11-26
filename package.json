@@ -14,7 +14,8 @@
     "dist:mac:local": "electron-builder --mac dir --arm64 --publish=never -c.mac.identity=\"Lowstate Local Signing\"",
     "build:www": "node scripts/build-www.cjs",
     "ios:sync": "node scripts/build-www.cjs && cap sync ios",
-    "ios:open": "cap open ios"
+    "ios:open": "cap open ios",
+    "ios:run": "node scripts/build-www.cjs && cap run ios"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
