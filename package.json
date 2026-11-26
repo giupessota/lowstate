@@ -11,9 +11,15 @@
     "check": "node --check app.js && node --check core.js && node --check planner.js && node --check storage.js && node --check desktop-storage.cjs && node --check desktop-lifecycle.cjs && node --check desktop-calendars.cjs && node --check desktop-sync.cjs && node --check desktop-google.cjs && node --check i18n.js && node --check main.cjs && node --check preload.cjs && node --test",
     "dist:mac": "electron-builder --mac --publish=never",
     "dist:win": "electron-builder --win --publish=never",
-    "dist:mac:local": "electron-builder --mac dir --arm64 --publish=never -c.mac.identity=\"Lowstate Local Signing\""
+    "dist:mac:local": "electron-builder --mac dir --arm64 --publish=never -c.mac.identity=\"Lowstate Local Signing\"",
+    "build:www": "node scripts/build-www.cjs",
+    "ios:sync": "node scripts/build-www.cjs && cap sync ios",
+    "ios:open": "cap open ios"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
     "electron": "^37.10.3",
     "electron-builder": "^26.0.12"
   },

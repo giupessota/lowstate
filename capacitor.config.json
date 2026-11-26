@@ -1,0 +1,10 @@
+{
+  "appId": "com.lowstate.app",
+  "appName": "Lowstate",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#f4f0e8",
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}
