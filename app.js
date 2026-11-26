@@ -863,7 +863,11 @@
       els.rangeTitle.textContent = `${t("viewHabits")} · ${capitalize(formatDate(state.anchor, { month: "long", year: "numeric" }))}`;
       els.todayBtn.disabled = state.anchor.getMonth() === now.getMonth() && state.anchor.getFullYear() === now.getFullYear();
     } else if (view === "day") {
-      els.rangeTitle.textContent = capitalize(formatDate(state.anchor, { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+      // Phones get a short date that fits beside the buttons.
+      const narrow = window.matchMedia("(max-width: 640px)").matches;
+      els.rangeTitle.textContent = capitalize(formatDate(state.anchor, narrow
+        ? { weekday: "short", day: "numeric", month: "short" }
+        : { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
       els.todayBtn.disabled = anchorISO() === todayISO();
     } else if (view === "month") {
       els.rangeTitle.textContent = capitalize(formatDate(state.anchor, { month: "long", year: "numeric" }));
@@ -2095,6 +2099,12 @@
 
   function renderViews() {
     els.brandYear.textContent = String(new Date().getFullYear());
+    document.querySelectorAll(".tab-btn[data-tab-view]").forEach((button) => {
+      const active = button.dataset.tabView === state.view;
+      button.classList.toggle("active", active);
+      if (active) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    });
     document.querySelectorAll(".nav-btn").forEach((button) => {
       const active = button.dataset.view === state.view;
       button.classList.toggle("active", active);
@@ -2779,6 +2789,7 @@
   els.settingsDialog.addEventListener("close", () => closeColorPicker(false));
 
   els.settingsBtn.addEventListener("click", () => {
+    closeMore();
     showSettingsTab(settingsTab);
     renderSettings();
     els.settingsDialog.showModal();
@@ -3314,7 +3325,35 @@
 
   // ---------- interactions ----------
   document.querySelectorAll(".nav-btn").forEach((button) => {
-    button.addEventListener("click", () => setView(button.dataset.view));
+    button.addEventListener("click", () => {
+      closeMore();
+      setView(button.dataset.view);
+    });
+  });
+
+  // ---------- phones: tab bar, "More" and the day's two panes ----------
+  // The tab bar holds the main views; "More" opens the cover (sidebar) over
+  // the page with the rest: brain dump, shopping, to schedule, settings.
+  const appShell = document.querySelector(".app");
+  function closeMore() {
+    appShell.classList.remove("more-open");
+  }
+  document.getElementById("tabbar").addEventListener("click", (event) => {
+    const tab = event.target.closest("[data-tab-view]");
+    if (tab) {
+      closeMore();
+      setView(tab.dataset.tabView);
+    } else if (event.target.closest("[data-tab-more]")) {
+      appShell.classList.toggle("more-open");
+    }
+  });
+  document.getElementById("moreClose").addEventListener("click", closeMore);
+  // On a phone the day shows either its list or its hours.
+  els.dayView.querySelector(".day-switch").addEventListener("click", (event) => {
+    const pane = event.target.closest("[data-day-pane]")?.dataset.dayPane;
+    if (!pane) return;
+    els.dayView.dataset.pane = pane;
+    els.dayView.querySelectorAll("[data-day-pane]").forEach((button) => button.setAttribute("aria-selected", String(button.dataset.dayPane === pane)));
   });
   els.prevBtn.addEventListener("click", () => shift(-1));
   els.nextBtn.addEventListener("click", () => shift(1));
@@ -4193,6 +4232,8 @@
   // Choosing a period: press on a half hour and drag across more of them
   // (up or down); letting go opens the field for that period.
   let slotPick = null;
+  // A finger scrolls the timeline; a tap on a half hour opens it (30 min).
+  let slotTap = null;
   function slotMinutesAt(clientY) {
     const inner = els.timeline.querySelector(".timeline-inner");
     const first = Number(inner.dataset.firstHour);
@@ -4219,6 +4260,10 @@
   els.timeline.addEventListener("pointerdown", (event) => {
     const slot = event.target.closest(".hour-slot");
     if (!slot || event.button !== 0) return;
+    if (event.pointerType === "touch") {
+      slotTap = { slot: slot.dataset.slot, x: event.clientX, y: event.clientY };
+      return;
+    }
     event.preventDefault();
     const at = Planner.timeToMinutes(slot.dataset.slot);
     slotPick = { anchor: at, current: at };
@@ -4231,7 +4276,16 @@
     slotPick.current = at;
     drawPick();
   });
-  window.addEventListener("pointerup", () => {
+  window.addEventListener("pointercancel", () => {
+    slotTap = null;
+  });
+  window.addEventListener("pointerup", (event) => {
+    if (slotTap) {
+      const tap = slotTap;
+      slotTap = null;
+      if (Math.abs(event.clientX - tap.x) < 10 && Math.abs(event.clientY - tap.y) < 10) openSlot(tap.slot, 30);
+      return;
+    }
     if (!slotPick) return;
     const { from, to } = pickRange();
     slotPick = null;
