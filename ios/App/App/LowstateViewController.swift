@@ -18,6 +18,12 @@ final class LowstateViewController: CAPBridgeViewController {
     private let store = LowstateStore()
     private let google = LowstateGoogle()
 
+    // On the iPad the page uses the computer layout, which has no room for
+    // the clock and battery at the top: the status bar is hidden there.
+    override var prefersStatusBarHidden: Bool {
+        UIDevice.current.userInterfaceIdiom == .pad || super.prefersStatusBarHidden
+    }
+
     // Runs once the web view and the bridge exist, before the page loads
     // (Capacitor sets up its own scripts on the web view first).
     override func capacitorDidLoad() {
