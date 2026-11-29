@@ -2325,8 +2325,17 @@
     state.draft.priority = state.draft.priority === "urgent" ? "normal" : "urgent";
     renderEditor();
   });
+  // A tap on the dim area around a dialog closes it; a drag that started
+  // inside (scrolling a row of tabs on a phone, selecting text) and ended
+  // outside doesn't, although the browser reports it as a click there.
+  let pressTarget = null;
+  document.addEventListener("pointerdown", (event) => {
+    pressTarget = event.target;
+  }, true);
+  const tappedOutside = (dialog, event) => event.target === dialog && pressTarget === dialog;
+
   els.itemDialog.addEventListener("click", (event) => {
-    if (event.target === els.itemDialog) {
+    if (tappedOutside(els.itemDialog, event)) {
       els.itemDialog.close();
       return;
     }
@@ -2809,7 +2818,7 @@
       renderSettings();
       return;
     }
-    if (event.target === els.settingsDialog) {
+    if (tappedOutside(els.settingsDialog, event)) {
       els.settingsDialog.close();
       return;
     }
@@ -2998,7 +3007,7 @@
   let syncInfo = null;
   let syncConnecting = false;
   const SYNC_KINDS = { google: "syncUseGoogle", icloud: "syncUseIcloud", onedrive: "syncUseOnedrive" };
-  const platformName = (platform) => (platform === "win32" ? "Windows" : platform === "darwin" ? "Mac" : platform || "");
+  const platformName = (platform) => (platform === "win32" ? "Windows" : platform === "darwin" ? "Mac" : platform === "ios" ? "iOS" : platform || "");
 
   function syncWhen(ms) {
     if (!ms) return t("syncNever");
@@ -3047,6 +3056,10 @@
         h("p", { class: "field-hint", text: t("syncGoogleWaiting") }),
         h("div", { class: "btn-row" }, h("button", { type: "button", class: "btn ghost", "data-sync-google-cancel": "", text: t("cancel") })));
     }
+    // The iPhone/iPad app carries its Google client or has none to load.
+    if (!google.configured && info.folders === false) {
+      return h("div", { class: "sync-google" }, h("p", { class: "field-hint", text: t("syncGoogleNoClientApp") }));
+    }
     if (google.configured) {
       return h("div", { class: "sync-google" },
         google.builtIn ? h("p", { class: "field-hint", text: t("syncGoogleBuiltIn") }) : null,
@@ -3069,15 +3082,17 @@
     const info = syncInfo;
     if (!info.target) {
       const suggestions = info.suggestions || [];
+      // The iPhone/iPad app has no synced folders, only Google Drive.
+      const folders = info.folders !== false;
       // replaceChildren (unlike h) would print a null child as "null".
       els.syncBox.replaceChildren(...[
         h("p", { class: "sync-way", text: t("syncWayGoogle") }),
         googleBlock(info),
-        h("p", { class: "sync-way", text: t("syncWayFolder") }),
-        suggestions.length ? null : h("p", { class: "field-hint", text: t("syncNoDrive") }),
-        h("div", { class: "btn-row" },
+        folders ? h("p", { class: "sync-way", text: t("syncWayFolder") }) : null,
+        !folders || suggestions.length ? null : h("p", { class: "field-hint", text: t("syncNoDrive") }),
+        folders ? h("div", { class: "btn-row" },
           ...suggestions.map((entry) => h("button", { type: "button", class: "btn", "data-sync-use": entry.path, title: entry.path, text: t(SYNC_KINDS[entry.kind] || "syncChoose") })),
-          h("button", { type: "button", class: "btn", "data-sync-choose": "", text: t(suggestions.length ? "syncChooseOther" : "syncChoose") })),
+          h("button", { type: "button", class: "btn", "data-sync-choose": "", text: t(suggestions.length ? "syncChooseOther" : "syncChoose") })) : null,
         h("p", { class: "field-hint", text: t("syncKept") }),
       ].filter(Boolean));
       return;
@@ -3437,7 +3452,7 @@
   });
 
   els.habitDialog.addEventListener("click", (event) => {
-    if (event.target === els.habitDialog) {
+    if (tappedOutside(els.habitDialog, event)) {
       els.habitDialog.close();
       return;
     }
@@ -3483,7 +3498,7 @@
     openHabitEditor(detailHabitId);
   });
   els.habitDetail.addEventListener("click", (event) => {
-    if (event.target === els.habitDetail) els.habitDetail.close();
+    if (tappedOutside(els.habitDetail, event)) els.habitDetail.close();
   });
   // Times are typed or stepped in a time field; the row isn't redrawn while
   // typing, only the duration next to it is switched on or off.
@@ -3903,7 +3918,7 @@
     if (button) pickResult(searchResults[Number(button.dataset.index)]);
   });
   els.searchDialog.addEventListener("click", (event) => {
-    if (event.target === els.searchDialog) els.searchDialog.close();
+    if (tappedOutside(els.searchDialog, event)) els.searchDialog.close();
   });
   document.addEventListener("keydown", (event) => {
     if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
@@ -4025,7 +4040,7 @@
   });
   els.closureCancel.addEventListener("click", () => els.closureDialog.close());
   els.closureDialog.addEventListener("click", (event) => {
-    if (event.target === els.closureDialog) els.closureDialog.close();
+    if (tappedOutside(els.closureDialog, event)) els.closureDialog.close();
   });
   els.closureForm.addEventListener("submit", (event) => {
     event.preventDefault();

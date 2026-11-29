@@ -16,14 +16,16 @@ import WebKit
 // the storyboard's class).
 final class LowstateViewController: CAPBridgeViewController {
     private let store = LowstateStore()
+    private let google = LowstateGoogle()
 
     // Runs once the web view and the bridge exist, before the page loads
     // (Capacitor sets up its own scripts on the web view first).
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        google.anchor = self
         guard let controller = webView?.configuration.userContentController else { return }
         controller.addUserScript(WKUserScript(source: store.bridgeScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        controller.addScriptMessageHandler(LowstateMessageHandler(owner: self, store: store), contentWorld: .page, name: "lowstate")
+        controller.addScriptMessageHandler(LowstateMessageHandler(owner: self, store: store, google: google), contentWorld: .page, name: "lowstate")
     }
 
     // A backup goes through the share sheet ("Save to Files", AirDrop…).
@@ -52,10 +54,17 @@ final class LowstateViewController: CAPBridgeViewController {
 private final class LowstateMessageHandler: NSObject, WKScriptMessageHandlerWithReply {
     private weak var owner: LowstateViewController?
     private let store: LowstateStore
+    private let google: LowstateGoogle
 
-    init(owner: LowstateViewController, store: LowstateStore) {
+    init(owner: LowstateViewController, store: LowstateStore, google: LowstateGoogle) {
         self.owner = owner
         self.store = store
+        self.google = google
+    }
+
+    private func failure(_ error: Error) -> [String: Any] {
+        let failure = error as? LowstateGoogle.Failure ?? LowstateGoogle.Failure("failed", error.localizedDescription)
+        return ["error": failure.code, "detail": String(failure.detail.prefix(200))]
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
@@ -77,6 +86,41 @@ private final class LowstateMessageHandler: NSObject, WKScriptMessageHandlerWith
                 return
             }
             owner.shareBackup(text: text, name: name, reply: replyHandler)
+        // The sync engine's two small files (which device this is, where it
+        // syncs; when each key last changed).
+        case "syncLoad":
+            replyHandler(["config": store.readSync("config") ?? NSNull(), "meta": store.readSync("meta") ?? NSNull()], nil)
+        case "syncWrite":
+            guard let name = body["name"] as? String, ["config", "meta"].contains(name) else {
+                replyHandler(["ok": false], nil)
+                return
+            }
+            replyHandler(["ok": store.writeSync(name, body["value"])], nil)
+        case "googleInfo":
+            replyHandler(google.info(), nil)
+        case "googleLogin":
+            Task { @MainActor in
+                do {
+                    let account = try await google.login()
+                    replyHandler(["ok": true, "account": (account as Any?) ?? NSNull()], nil)
+                } catch {
+                    replyHandler(failure(error), nil)
+                }
+            }
+        case "googleCancel":
+            google.cancelLogin()
+            replyHandler(["ok": true], nil)
+        case "googleSignOut":
+            google.signOut()
+            replyHandler(["ok": true], nil)
+        case "drive":
+            Task { @MainActor in
+                do {
+                    replyHandler(["result": try await google.drive(body)], nil)
+                } catch {
+                    replyHandler(failure(error), nil)
+                }
+            }
         default:
             replyHandler(["ok": false], nil)
         }
@@ -119,7 +163,7 @@ final class LowstateStore {
         read(current) ?? read(backup) ?? ["savedAt": NSNull(), "data": [String: String]()]
     }
 
-    private func write(_ payload: [String: Any], to url: URL) throws {
+    private func write(_ payload: Any, to url: URL) throws {
         let json = try JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys])
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try json.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
@@ -146,6 +190,21 @@ final class LowstateStore {
         }
     }
 
+    func readSync(_ name: String) -> Any? {
+        guard let raw = try? Data(contentsOf: directory.appendingPathComponent("sync-\(name).json")) else { return nil }
+        return try? JSONSerialization.jsonObject(with: raw)
+    }
+
+    func writeSync(_ name: String, _ value: Any?) -> Bool {
+        guard let value, JSONSerialization.isValidJSONObject(value) else { return false }
+        do {
+            try write(value, to: directory.appendingPathComponent("sync-\(name).json"))
+            return true
+        } catch {
+            return false
+        }
+    }
+
     func saveRestorePoint(_ value: Any?) -> Bool {
         guard let data = Self.appData(value) else { return false }
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
@@ -165,6 +224,8 @@ final class LowstateStore {
     // localStorage, the marker is gone with it and the file fills it back.
     func bridgeScript() -> String {
         let snapshot = load()
+        let deviceJSON = (try? JSONSerialization.data(withJSONObject: [UIDevice.current.model]))
+            .flatMap { String(data: $0, encoding: .utf8) }.map { String($0.dropFirst().dropLast()) } ?? "\"iPhone\""
         let json = (try? JSONSerialization.data(withJSONObject: snapshot)).flatMap { String(data: $0, encoding: .utf8) } ?? "{\"data\":{}}"
         return """
         (function () {
@@ -179,6 +240,8 @@ final class LowstateStore {
           }
           window.desktopStorage = {
             platform: "ios",
+            device: \(deviceJSON),
+            call: post,
             loadSnapshot: function () {
               var marked = null;
               try { marked = localStorage.getItem(MARK); } catch (error) {}
