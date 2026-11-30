@@ -2099,6 +2099,9 @@
     renderViews();
     restoreFocus(memo);
     queueNativeReminders();
+    // The drawer button's badge: what waits there.
+    const waiting = (Number(document.getElementById("inboxCount").textContent) || 0) + (Number(document.getElementById("overdueCount").textContent) || 0);
+    document.getElementById("drawerCount").textContent = waiting ? String(waiting) : "";
   }
 
   function renderViews() {
@@ -3369,6 +3372,37 @@
     }
   });
   document.getElementById("moreClose").addEventListener("click", closeMore);
+
+  // ---------- tablet: the drawer and the + ----------
+  // "To schedule" and "Overdue" live in a drawer next to the rail; the
+  // floating + writes something down on the open day (or in the drawer).
+  const drawerBtn = document.getElementById("drawerBtn");
+  function setDrawer(open) {
+    appShell.classList.toggle("drawer-open", open);
+    drawerBtn.setAttribute("aria-expanded", String(open));
+  }
+  drawerBtn.addEventListener("click", () => setDrawer(!appShell.classList.contains("drawer-open")));
+  document.addEventListener("click", (event) => {
+    if (!appShell.classList.contains("drawer-open")) return;
+    if (event.target.closest("#sideDrawer, #drawerBtn, dialog")) return;
+    setDrawer(false);
+  }, true);
+  document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.addEventListener("click", () => setDrawer(false)));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && appShell.classList.contains("drawer-open")) setDrawer(false);
+  });
+  document.getElementById("fabAdd").addEventListener("click", () => {
+    if (state.view === "day") {
+      els.dayView.dataset.pane = "list";
+      els.dayView.querySelectorAll("[data-day-pane]").forEach((button) => button.setAttribute("aria-selected", String(button.dataset.dayPane === "list")));
+      const input = document.getElementById("dayCaptureInput");
+      input.scrollIntoView({ block: "center", behavior: "smooth" });
+      input.focus();
+      return;
+    }
+    setDrawer(true);
+    document.getElementById("inboxInput").focus();
+  });
   // On a phone the day shows either its list or its hours.
   els.dayView.querySelector(".day-switch").addEventListener("click", (event) => {
     const pane = event.target.closest("[data-day-pane]")?.dataset.dayPane;

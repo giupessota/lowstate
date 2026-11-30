@@ -1,65 +1,75 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap");
-
-/* Inspired by Japanese planners (Hobonichi Weeks): cream Tomoe-River-like
-   paper with a 3.7 mm grid, sumi ink, traditional ink colors,
-   Saturday in indigo and Sunday/holidays in vermilion. */
-:root {
-  color-scheme: light;
-  --desk: #e8e2d6;
-  --paper: #fbf8f1;
-  --paper-2: #f4efe3;
-  --grid: rgba(70, 92, 128, .085);
-  --rule: rgba(43, 43, 43, .14);
-  --ink: #2b2a27;
-  --ink-2: #57534b;
-  --muted: #908a7f;
-  --indigo: #34508a;
-  --vermilion: #d64a32;
-  --matcha: #7c8c4a;
-  --yamabuki: #e2a43a;
-  --fuji: #8b78bd;
-  --asagi: #3e9aa8;
-  --sakura: #e59aa6;
-  --highlight: rgba(244, 205, 82, .55);
-  --cover: #2b3d63;
-  --cover-2: #22304f;
-  --cover-ink: #efe8d8;
-  --cover-muted: rgba(239, 232, 216, .62);
-  --button: #2b2a27;
-  --button-ink: #fbf8f1;
-  --focus: #3e9aa8;
-  --grid-size: 14px;
-  --grid-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  --page-shadow: 0 1px 1px rgba(60, 50, 30, .06), 0 14px 30px rgba(60, 50, 30, .12);
-  --sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: "DM Mono", ui-monospace, Consolas, monospace;
+/* Lowstate by cogitii. The Cogitii identity: graphite base (#171717),
+   lime for energy and action (#D5F478), off-white for clarity (#F5F5F0),
+   gray for structure (#888888), and Inter throughout. Dark is the default;
+   light is the off-white version. The day-to-day colors (Saturday,
+   Sunday/holidays, urgent, categories) stay, tuned to sit with them. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("assets/fonts/inter-latin-wght.woff2") format("woff2");
 }
 
-:root[data-theme="dark"] {
+:root {
   color-scheme: dark;
-  --desk: #121411;
-  --paper: #1f201c;
-  --paper-2: #25261f;
-  --grid: rgba(205, 215, 235, .055);
-  --rule: rgba(232, 226, 214, .13);
-  --ink: #e9e4d8;
-  --ink-2: #c0bbaf;
-  --muted: #8b867b;
-  --indigo: #8fa8e2;
-  --vermilion: #ef7c64;
-  --matcha: #abba78;
-  --yamabuki: #e9bd66;
-  --fuji: #b4a5e4;
-  --asagi: #6cc6d2;
-  --sakura: #eab2ba;
-  --highlight: rgba(233, 189, 102, .3);
-  --cover: #1a2338;
-  --cover-2: #151c2e;
-  --cover-ink: #e6e0d0;
-  --cover-muted: rgba(230, 224, 208, .55);
-  --button: #e9e4d8;
-  --button-ink: #1f201c;
-  --page-shadow: 0 1px 1px rgba(0, 0, 0, .4), 0 14px 30px rgba(0, 0, 0, .45);
+  --lime: #d5f478;
+  --lime-ink: #d5f478;
+  --on-lime: #171717;
+  --desk: #171717;
+  --paper: #1f1f1f;
+  --paper-2: #262626;
+  --grid: transparent;
+  --rule: rgba(245, 245, 240, .09);
+  --ink: #f5f5f0;
+  --ink-2: #c9c9c2;
+  --muted: #888888;
+  --indigo: #9db2ff;
+  --vermilion: #ff7a66;
+  --matcha: #b9d86a;
+  --yamabuki: #f2c35e;
+  --fuji: #b9a8f0;
+  --asagi: #6fd0dc;
+  --sakura: #f0a8b6;
+  --highlight: rgba(213, 244, 120, .22);
+  --cover: #111111;
+  --cover-2: #111111;
+  --cover-ink: #f5f5f0;
+  --cover-muted: #888888;
+  --cover-line: rgba(245, 245, 240, .08);
+  --cover-fill: rgba(245, 245, 240, .06);
+  --button: #d5f478;
+  --button-ink: #171717;
+  --focus: #d5f478;
+  --grid-size: 14px;
+  --grid-image: none;
+  --page-shadow: 0 0 0 1px rgba(245, 245, 240, .06);
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --lime-ink: #5b6f0f;
+  --desk: #f5f5f0;
+  --paper: #ffffff;
+  --paper-2: #f0f0ea;
+  --rule: rgba(23, 23, 23, .1);
+  --ink: #171717;
+  --ink-2: #3f3f3c;
+  --muted: #888888;
+  --indigo: #3550a8;
+  --vermilion: #d64a32;
+  --matcha: #5f7d1f;
+  --yamabuki: #c88a14;
+  --fuji: #7a63c2;
+  --asagi: #23899a;
+  --sakura: #cf6f84;
+  --highlight: rgba(213, 244, 120, .6);
+  --cover: #171717;
+  --cover-2: #171717;
+  --focus: #171717;
+  --page-shadow: 0 0 0 1px rgba(23, 23, 23, .06), 0 1px 3px rgba(23, 23, 23, .06);
 }
 
 /* Cover colors (Settings → Cover color); green is the default above. The
@@ -99,6 +109,7 @@ body {
   background: var(--desk);
   color: var(--ink);
   font: 14px/1.45 var(--sans);
+  font-feature-settings: "tnum" 1, "cv11" 1;
   -webkit-font-smoothing: antialiased;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -2458,4 +2469,228 @@ body.is-dragging .item:not(.dragging) { cursor: grabbing; }
 @media (max-width: 640px) {
   .set-tabs { flex-wrap: wrap; }
   .set-tabs button { flex: 1 0 auto; }
+}
+
+/* ===== Cogitii surfaces =====
+   Flat, quiet surfaces instead of paper: no cloth on the cover, no fold,
+   no grid, labels instead of rubber stamps, lime for what's active. */
+.sidebar { background: var(--cover); box-shadow: inset -1px 0 0 var(--cover-line); }
+.sidebar .side-list { scrollbar-color: rgba(245, 245, 240, .2) transparent; }
+.brand-text strong { font-size: 18px; font-weight: 700; letter-spacing: -.02em; text-shadow: none; }
+.brand-text .brand-by { color: var(--cover-muted); font-size: 11.5px; font-weight: 500; letter-spacing: 0; }
+.brand-text .brand-by b { color: var(--cover-ink); font-weight: 700; letter-spacing: -.01em; }
+.brand-text .brand-by i { color: var(--lime); font-style: normal; font-weight: 800; }
+.nav-btn.active { border-radius: 10px; background: color-mix(in srgb, var(--lime) 14%, transparent); color: var(--lime); font-weight: 600; }
+.nav-btn.active::before, .nav-btn.active::after { display: none; }
+.nav-btn.active .i { stroke: var(--lime); }
+.spread, .day-view .spread { column-gap: 12px; }
+.page { border-radius: 16px; background-image: none; }
+.page-left, .page-right { border-radius: 16px; background-image: none; }
+.page-left::after { display: none; }
+.stamp { padding: 0 7px; border-width: 1px; border-radius: 99px; font: 600 9.5px/16px var(--sans); letter-spacing: .06em; transform: none; }
+.seal { border-radius: 6px; transform: none; }
+.toggle[aria-pressed="true"] .flag { transform: none; }
+.mood-btn[aria-pressed="true"] .mood-face { transform: none; }
+.check { border-radius: 6px; }
+.is-done .check, .check[aria-pressed="true"] { border-color: var(--lime); background: var(--lime); color: var(--on-lime); }
+.btn { border-radius: 10px; }
+.btn.primary { border-color: var(--lime); background: var(--lime); color: var(--on-lime); }
+.icon-btn { border-radius: 10px; }
+.progress-bar span { background: var(--lime); }
+.day-big { font: 700 54px/.85 var(--sans); letter-spacing: -.04em; }
+.day-view.is-today .day-big { background: none; color: var(--lime-ink); }
+.seg button.active { background: var(--paper-2); }
+:root:not([data-theme="light"]) .seg button.active { background: rgba(245, 245, 240, .12); }
+.chip.active, .chip[aria-pressed="true"] { border-color: var(--lime); background: color-mix(in srgb, var(--lime) 18%, transparent); color: var(--ink); }
+/* Mental load: calm in lime; moderate and heavy keep their warning colors. */
+.load { --load: var(--lime); background: var(--paper-2); }
+:root[data-theme="light"] .load { --load: #8fb022; }
+.load-tick.is-on { background: color-mix(in srgb, var(--load) 70%, transparent); }
+.page-head, .sheet-head, .search-field { border-bottom: 1px solid var(--rule); }
+dialog.sheet { border: 1px solid var(--rule); border-radius: 18px; background: var(--paper); }
+::selection { background: color-mix(in srgb, var(--lime) 45%, transparent); }
+
+/* ===== Tablet (iPad and other touch screens ≥ 700 px) =====
+   The same notebook, made for fingers: a slim cover with the views, "To
+   schedule" and "Overdue" in a drawer, a floating + to write something
+   down, everything tappable at least 44 points and text one size up. */
+.drawer-btn, .fab { display: none; }
+.side-drawer { display: contents; }
+
+html.tablet { -webkit-text-size-adjust: 100%; }
+html.tablet body { font-size: 16px; }
+html.tablet .app { grid-template-columns: 96px minmax(0, 1fr); height: 100dvh; }
+
+/* The cover: a rail of views. */
+html.tablet .sidebar { gap: 10px; padding: calc(14px + env(safe-area-inset-top)) 8px 12px; }
+html.tablet .brand { justify-content: center; padding: 2px 0 10px; }
+html.tablet .brand-text { align-items: center; }
+html.tablet .brand-text strong { font-size: 15px; }
+html.tablet .brand-year { display: none; }
+html.tablet .brand-text .brand-by { font-size: 10.5px; }
+html.tablet .nav { gap: 4px; margin-right: -8px; }
+html.tablet .nav-btn {
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-height: 66px;
+  padding: 8px 6px 8px 0;
+  font-size: 12.5px;
+  line-height: 1.15;
+  text-align: center;
+}
+html.tablet .nav-btn .i { width: 25px; height: 25px; }
+html.tablet .nav-btn kbd { display: none; }
+html.tablet .nav-btn .count {
+  position: absolute;
+  top: 6px;
+  right: 16px;
+  min-width: 20px;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: var(--vermilion);
+  color: #fff;
+  font: 600 11px/18px var(--mono);
+  text-align: center;
+}
+html.tablet .nav-btn .count:empty { display: none; }
+html.tablet .drawer-btn { display: flex; margin-top: 6px; border-top: 1px solid var(--cover-line); border-radius: 0 0 10px 10px; padding-top: 12px; }
+html.tablet .drawer-btn[aria-expanded="true"] { background: var(--cover-fill); color: var(--cover-ink); }
+html.tablet .side-foot { margin-top: auto; }
+html.tablet .foot-btn { flex-direction: column; gap: 4px; width: 100%; min-height: 56px; font-size: 12.5px; }
+html.tablet .foot-btn .i { width: 22px; height: 22px; }
+
+/* "To schedule" and "Overdue" slide out next to the rail. */
+html.tablet .side-drawer { display: none; }
+html.tablet .app.drawer-open .side-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 96px;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(400px, 62vw);
+  padding: calc(18px + env(safe-area-inset-top)) 18px 18px;
+  overflow-y: auto;
+  color: var(--cover-ink);
+  background: linear-gradient(160deg, var(--cover), var(--cover-2));
+  box-shadow: 18px 0 40px rgba(0, 0, 0, .28);
+}
+html.tablet .app.drawer-open::after {
+  content: "";
+  position: fixed;
+  inset: 0 0 0 96px;
+  z-index: 50;
+  background: rgba(20, 16, 10, .28);
+}
+html.tablet .side-drawer .side-section { padding-top: 0; border-top: 0; }
+html.tablet .side-drawer .side-head h2 { font-size: 13px; }
+html.tablet .side-drawer .capture { min-height: 48px; }
+html.tablet .side-drawer .capture input { font-size: 17px; }
+html.tablet .side-drawer .side-list .line { min-height: 48px; align-items: center; }
+
+/* The desk: bigger controls, and the + that is always there. */
+html.tablet .stage { gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 18px 16px; }
+html.tablet .topbar { min-height: 52px; gap: 12px; }
+html.tablet .range h1 { font-size: 22px; }
+html.tablet .range-sub { font-size: 12px; }
+html.tablet .nav-controls { gap: 8px; }
+html.tablet .icon-btn, html.tablet .icon-btn.small { width: 44px; height: 44px; border-radius: 12px; }
+html.tablet .icon-btn svg.i, html.tablet .icon-btn.small svg.i { width: 20px; height: 20px; }
+html.tablet .btn { min-height: 44px; padding: 0 16px; font-size: 15px; }
+html.tablet .progress { font-size: 13px; }
+html.tablet .fab {
+  position: fixed;
+  right: calc(24px + env(safe-area-inset-right));
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--button);
+  color: var(--button-ink);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .25), 0 1px 3px rgba(0, 0, 0, .2);
+}
+html.tablet .fab .i { width: 28px; height: 28px; stroke-width: 2.2; }
+
+/* Pages: no month index on the edge, more room to write. */
+html.tablet .month-tabs { display: none; }
+html.tablet .spread, html.tablet .day-view .spread { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+html.tablet .page { padding: 22px 24px 18px; }
+html.tablet .page-right { border-radius: 3px 14px 14px 3px; }
+
+/* Lines: tall rows, a big box to tick, text one size up. */
+html.tablet .line { align-items: center; gap: 14px; min-height: 52px; padding: 6px 8px; }
+html.tablet .line-title { font-size: 17px; line-height: 1.35; }
+html.tablet .line-time { font-size: 13px; }
+html.tablet .check { position: relative; width: 26px; height: 26px; margin-top: 0; border-width: 1.6px; border-radius: 7px; }
+html.tablet .check::before { content: ""; position: absolute; inset: -10px; }
+html.tablet .check svg.i { width: 24px; height: 24px; margin: -4px -3px 0 0; }
+html.tablet .check.big { width: 30px; height: 30px; }
+html.tablet .stamp { padding: 0 7px; font-size: 11px; line-height: 20px; }
+html.tablet .seal { width: 22px; height: 22px; font-size: 13px; }
+html.tablet .notes-mark { font-size: 15px; }
+html.tablet .focus-head { font-size: 13px; }
+html.tablet .focus-add { position: relative; width: 34px; height: 34px; border-radius: 10px; font-size: 18px; }
+html.tablet .focus-add::before, html.tablet .focus-help-btn::before, html.tablet .module-hide::before { content: ""; position: absolute; inset: -6px; }
+html.tablet .focus-help-btn { position: relative; width: 30px; height: 30px; font-size: 13px; }
+html.tablet .focus-move { gap: 8px; }
+html.tablet .focus-move button { min-height: 34px; padding: 0 12px; font-size: 12px; }
+html.tablet .close-day-btn { min-height: 44px; padding: 0 14px; font-size: 14px; }
+html.tablet .close-day-btn svg.i { width: 16px; height: 16px; }
+html.tablet .day-capture { margin-top: 14px; padding: 6px 6px; }
+html.tablet .day-capture input { min-height: 40px; font-size: 18px; }
+html.tablet .capture-preview { font-size: 12.5px; }
+
+/* The day's modules. */
+html.tablet .module-toggle { min-height: 44px; font-size: 13px; }
+html.tablet .module-toggle .chevron { width: 16px; height: 16px; }
+html.tablet .module-hide { position: relative; width: 36px; height: 36px; font-size: 20px; opacity: 1; }
+html.tablet .load-ticks { gap: 6px; margin: 10px 0 8px; }
+html.tablet .load-tick { height: 34px; border-radius: 5px; }
+html.tablet .glass { width: 44px; height: 52px; }
+html.tablet .glass-icon { width: 26px; height: 32px; }
+html.tablet .water-step { width: 44px; height: 44px; font-size: 20px; }
+html.tablet .mood-btn { min-width: 70px; min-height: 76px; gap: 6px; font-size: 12px; }
+html.tablet .mood-btn .mood-face { width: 38px; height: 38px; }
+
+/* The day's hours: a half hour is 48 points tall. */
+html.tablet .timeline { --hour: 96px; }
+html.tablet .hour-label { font-size: 13px; }
+html.tablet .block-title { font-size: 15px; }
+html.tablet .block-time { font-size: 12px; }
+
+/* Dialogs: fingers and no zoom on focus. */
+html.tablet input, html.tablet textarea, html.tablet select { font-size: 17px; }
+html.tablet dialog.sheet .chip { min-height: 40px; padding: 0 14px; font-size: 15px; }
+html.tablet dialog.sheet .seg button { min-height: 44px; font-size: 13px; }
+html.tablet dialog.sheet .field-label { font-size: 13px; }
+html.tablet dialog.sheet .title-input { font-size: 22px; }
+html.tablet dialog.sheet input[type="time"], html.tablet dialog.sheet select { min-height: 44px; }
+html.tablet .set-tabs button { min-height: 44px; font-size: 15px; }
+html.tablet .seg button { min-height: 40px; }
+
+/* Tablet held upright: one page at a time, List | Hours like the phone. */
+@media (orientation: portrait) {
+  html.tablet .day-switch {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 12px;
+    padding: 4px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+  html.tablet .day-switch button { flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: none; color: var(--ink-2); font: 500 15px var(--sans); }
+  html.tablet .day-switch button[aria-selected="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+  html.tablet .day-view .spread { display: flex; flex-direction: column; }
+  html.tablet .day-view .page { flex: 1; min-height: 0; border-radius: 14px !important; }
+  html.tablet .day-view .page-left::after { display: none; }
+  html.tablet .day-view .page-right { background-image: var(--grid-image); background-size: var(--grid-size) var(--grid-size); background-repeat: repeat; }
+  html.tablet .day-view[data-pane="list"] .page-left, html.tablet .day-view[data-pane="time"] .page-right { display: none; }
 }

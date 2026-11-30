@@ -3,19 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#284236" />
-    <meta name="description" content="Lowstate — lower your mental entropy. A calm planner for your week." />
+    <meta name="theme-color" content="#171717" />
+    <meta name="description" content="Lowstate by cogitii — a calm planner for your day and week." />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
     <script>
       try {
-        document.documentElement.dataset.theme = localStorage.getItem("type-todo.theme.v1") === "dark" ? "dark" : "light";
-        var cover = localStorage.getItem("type-todo.cover.v1") || "navy";
-        document.documentElement.dataset.cover = cover;
-        var customCover = localStorage.getItem("type-todo.cover-color.v1");
-        if (cover === "custom" && customCover) document.documentElement.style.setProperty("--cover-custom", customCover);
-      } catch { document.documentElement.dataset.theme = "light"; }
+        // Dark (Cogitii's graphite) unless light was chosen.
+        document.documentElement.dataset.theme = localStorage.getItem("type-todo.theme.v1") === "light" ? "light" : "dark";
+      } catch { document.documentElement.dataset.theme = "dark"; }
+      // Tablets (a touch screen at least 700 px wide) get the touch layout;
+      // ?tablet=1 previews it anywhere.
+      (function () {
+        var query = window.matchMedia("(pointer: coarse) and (min-width: 700px)");
+        var forced = /[?&]tablet=1\b/.test(location.search);
+        var apply = function () { document.documentElement.classList.toggle("tablet", forced || query.matches); };
+        apply();
+        if (query.addEventListener) query.addEventListener("change", apply);
+      })();
     </script>
     <title>Lowstate</title>
   </head>
@@ -25,7 +31,7 @@
         <div class="brand">
           <div class="brand-text">
             <strong>Lowstate</strong>
-            <span>lower your mental entropy</span>
+            <span class="brand-by">by <b>cogitii</b><i>.</i></span>
           </div>
           <span class="brand-year" id="brandYear" aria-hidden="true"></span>
         </div>
@@ -55,8 +61,13 @@
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5h2.2l2 10.2a1.6 1.6 0 0 0 1.6 1.3h7.6a1.6 1.6 0 0 0 1.6-1.2l1.4-6.3H6.6"/><circle cx="10" cy="19.5" r="1.2"/><circle cx="17" cy="19.5" r="1.2"/></svg>
             <span data-i18n="viewShopping">Shopping</span><span class="count" id="shopCount"></span><kbd>6</kbd>
           </button>
+          <button type="button" class="nav-btn drawer-btn" id="drawerBtn" aria-expanded="false" aria-controls="sideDrawer">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5l2.2-7.2A1.8 1.8 0 0 1 7.9 5h8.2a1.8 1.8 0 0 1 1.7 1.3l2.2 7.2V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/><path d="M4 13.5h4.5l1 2h5l1-2H20"/></svg>
+            <span data-i18n="toSchedule">To schedule</span><span class="count" id="drawerCount"></span>
+          </button>
         </nav>
 
+        <div class="side-drawer" id="sideDrawer">
         <section class="side-section overdue" id="overdueSection" hidden>
           <div class="side-head">
             <h2 data-i18n="overdueTitle">Overdue</h2>
@@ -79,6 +90,7 @@
           <ul class="side-list" id="inboxList"></ul>
           <p class="side-empty" id="inboxEmpty" data-i18n="inboxEmpty"></p>
         </section>
+        </div>
 
         <button type="button" class="more-close" id="moreClose" data-i18n-aria="close" aria-label="Close">
           <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -372,6 +384,9 @@
             </article>
           </div>
         </section>
+        <button type="button" class="fab" id="fabAdd" data-i18n-aria="newTask" aria-label="New task">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
       </main>
 
     <!-- Phones: the views as a tab bar; "More" opens the cover (sidebar). -->
@@ -598,7 +613,8 @@
               <button type="button" data-value="dark" data-i18n="dark">DARK</button>
             </div>
           </div>
-          <div class="set-row">
+          <!-- Lowstate by cogitii: the cover is always Cogitii's graphite. -->
+          <div class="set-row" hidden>
             <span data-i18n="coverColor">Cover color</span>
             <div class="seg swatches" data-setting="cover">
               <button type="button" data-value="green" data-i18n-aria="coverGreen" data-i18n-title="coverGreen"></button>
