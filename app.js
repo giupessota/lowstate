@@ -8,6 +8,9 @@
   const desktop = window.desktopGadget || null;
   const calendarsApi = window.desktopCalendars || null;
   const syncApi = window.desktopSync || null;
+  // The iPhone/iPad app's native side (ios/App/App/LowstateViewController.swift).
+  const nativeApp = window.desktopStorage?.platform === "ios" && typeof window.desktopStorage.call === "function" ? window.desktopStorage : null;
+  let nativeScheduleTimer = null;
 
   const KEYS = {
     items: "type-todo.planner.items.v1",
@@ -2095,6 +2098,7 @@
     const memo = focusMemo();
     renderViews();
     restoreFocus(memo);
+    queueNativeReminders();
   }
 
   function renderViews() {
@@ -2663,9 +2667,11 @@
     } else if (setting === "notifyOn" || setting === "morningOn" || setting === "closureOn") {
       state.settings[setting] = value === "on";
       persistSettings();
+      queueNativeReminders();
     } else if (setting === "notifyLead") {
       state.settings.notifyLead = [5, 10, 15, 30].includes(Number(value)) ? Number(value) : 10;
       persistSettings();
+      queueNativeReminders();
     } else if (setting === "alwaysOnTop") {
       Store.setRaw(KEYS.alwaysOnTop, value);
       desktop?.setAlwaysOnTop(value === "on");
@@ -4580,7 +4586,7 @@
   };
 
   function renderNotifySettings() {
-    els.notifyWebNote.textContent = t("notifyDesktopOnly");
+    els.notifyWebNote.textContent = t(nativeApp ? "notifyDevice" : "notifyDesktopOnly");
     els.notifyKinds.querySelectorAll("[data-notify-kind]").forEach((chip) => {
       const on = state.settings.notifyKinds[chip.dataset.notifyKind] !== false;
       chip.classList.toggle("active", on);
@@ -4588,7 +4594,8 @@
     });
     if (document.activeElement !== els.morningAt) els.morningAt.value = state.settings.morningAt;
     if (document.activeElement !== els.closureAt) els.closureAt.value = state.settings.closureAt;
-    els.notifyTest.disabled = !desktop?.notify;
+    els.notifyTest.disabled = !desktop?.notify && !nativeApp;
+    queueNativeReminders();
   }
 
   // "3 meetings (first at 10:00) · Gym at 18:00 · 2 must-do"
@@ -4632,6 +4639,28 @@
     });
   }
 
+  // The words of a reminder as it is shown at `now`.
+  function reminderMessage(reminder, now = Date.now()) {
+    if (reminder.kind === "closure") return { title: t("closeDay"), body: t("closeNotifyBody"), iso: reminder.iso, action: "closure" };
+    if (reminder.kind === "lunch") {
+      return { title: t("lunchNotifyTitle"), body: t("lunchNotifyBody", { start: reminder.start, end: reminder.end }), iso: reminder.iso };
+    }
+    if (reminder.kind === "morning") return { title: t("morningTitle"), body: morningBody(reminder.iso), iso: reminder.iso };
+    const minutes = Math.round((reminder.at + state.settings.notifyLead * 60000 - now) / 60000);
+    const when = minutes > 0 ? t("remindIn", { time: reminder.start, n: minutes })
+      : minutes < 0 ? t("remindStarted", { time: reminder.start }) : t("remindNow", { time: reminder.start });
+    const extra = reminder.kind === "meeting"
+      ? [reminder.event.location, calendarById(reminder.event.calendarId)?.name].filter(Boolean)
+      : [];
+    return {
+      title: reminder.title || t("untitledEvent"),
+      body: [when, ...extra].join(" · "),
+      iso: reminder.iso,
+      snooze: reminder.key,
+      snoozeLabel: t("snooze10"),
+    };
+  }
+
   // Checked every 30 seconds: anything whose moment has come in the last ten
   // minutes and wasn't shown yet becomes a notification. Older ones (the
   // computer was asleep) are skipped rather than delivered late.
@@ -4649,31 +4678,7 @@
     if (!due.length) return;
     due.forEach((reminder) => {
       notified[reminder.key] = now;
-      if (reminder.kind === "closure") {
-        desktop.notify({ title: t("closeDay"), body: t("closeNotifyBody"), iso: reminder.iso, action: "closure" });
-        return;
-      }
-      if (reminder.kind === "lunch") {
-        desktop.notify({ title: t("lunchNotifyTitle"), body: t("lunchNotifyBody", { start: reminder.start, end: reminder.end }), iso: reminder.iso });
-        return;
-      }
-      if (reminder.kind === "morning") {
-        desktop.notify({ title: t("morningTitle"), body: morningBody(reminder.iso), iso: reminder.iso });
-        return;
-      }
-      const minutes = Math.round((reminder.at + state.settings.notifyLead * 60000 - now) / 60000);
-      const when = minutes > 0 ? t("remindIn", { time: reminder.start, n: minutes })
-        : minutes < 0 ? t("remindStarted", { time: reminder.start }) : t("remindNow", { time: reminder.start });
-      const extra = reminder.kind === "meeting"
-        ? [reminder.event.location, calendarById(reminder.event.calendarId)?.name].filter(Boolean)
-        : [];
-      desktop.notify({
-        title: reminder.title || t("untitledEvent"),
-        body: [when, ...extra].join(" · "),
-        iso: reminder.iso,
-        snooze: reminder.key,
-        snoozeLabel: t("snooze10"),
-      });
+      desktop.notify(reminderMessage(reminder, now));
     });
     saveNotified();
   }
@@ -4696,9 +4701,96 @@
     state.settings.morningAt = els.morningAt.value;
     persistSettings();
   });
-  els.notifyTest.addEventListener("click", () => {
+  els.notifyTest.addEventListener("click", async () => {
+    if (nativeApp) {
+      const result = await nativeApp.call({ type: "notifyTest", title: "Lowstate", body: t("notifyTestBody") }).catch(() => null);
+      if (result?.error === "denied") toast(t("notifyDenied"));
+      return;
+    }
     desktop?.notify?.({ title: "Lowstate", body: t("notifyTestBody"), iso: todayISO() });
   });
+
+  // ---------- reminders on the iPhone/iPad ----------
+  // The app is asleep when it isn't on screen, so instead of checking every
+  // 30 seconds the reminders of the next seven days are handed to iOS, which
+  // shows them on time with the app closed. The list is redone after every
+  // change and whenever the app is opened or left.
+  function upcomingReminders(now = Date.now()) {
+    const byKey = new Map();
+    for (let offset = 0; offset < 7; offset++) {
+      const day = Planner.addDays(new Date(now), offset);
+      if (offset) day.setHours(0, 0, 0, 0);
+      const iso = Core.toISODate(day);
+      Planner.reminders({
+        items: state.items,
+        habits: state.habits,
+        habitLog: state.habitLog,
+        events: state.events,
+        now: day,
+        lead: state.settings.notifyLead,
+        kinds: state.settings.notifyKinds,
+        morningAt: state.settings.morningOn ? state.settings.morningAt : null,
+        closureAt: state.settings.closureOn && !state.closures[iso] ? state.settings.closureAt : null,
+        workday: state.settings.workday,
+      }).forEach((reminder) => {
+        if (!byKey.has(reminder.key)) byKey.set(reminder.key, reminder);
+      });
+    }
+    return [...byKey.values()].sort((a, b) => a.at - b.at);
+  }
+
+  let nativeScheduled = "";
+  function scheduleNativeReminders() {
+    nativeScheduleTimer = null;
+    if (!nativeApp) return;
+    const now = Date.now();
+    const list = [];
+    if (state.settings.notifyOn) {
+      upcomingReminders(now).forEach((reminder) => {
+        // Future ones at their time; one whose moment passed in the last ten
+        // minutes (just added) right away, once.
+        if (reminder.at > now) list.push({ reminder, at: reminder.at, shown: reminder.at });
+        else if (now - reminder.at < 10 * 60000 && !notified[reminder.key]) list.push({ reminder, at: now + 2000, shown: now });
+      });
+    }
+    // iOS keeps up to 64 waiting notifications per app.
+    const items = list.slice(0, 60).map(({ reminder, at, shown }) => {
+      // Counted as shown from its moment on, so it isn't sent again.
+      notified[reminder.key] = shown;
+      return { key: reminder.key, at, ...reminderMessage(reminder, shown) };
+    });
+    const text = JSON.stringify(items);
+    if (text === nativeScheduled) return;
+    nativeScheduled = text;
+    saveNotified();
+    nativeApp.call({ type: "notifySchedule", items, snoozeLabel: t("snooze10") }).catch(() => {});
+  }
+
+  function queueNativeReminders() {
+    if (!nativeApp || nativeScheduleTimer) return;
+    nativeScheduleTimer = setTimeout(scheduleNativeReminders, 1500);
+  }
+
+  // Opened by tapping a reminder: that day (and the closing ritual).
+  async function openFromNotification() {
+    const opened = await nativeApp.call({ type: "notifyPending" }).catch(() => null);
+    if (!opened?.iso) return;
+    document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
+    openDay(opened.iso);
+    if (opened.action === "closure") openClosure(opened.iso);
+  }
+
+  if (nativeApp) {
+    window.lowstateCheckNotification = openFromNotification;
+    setTimeout(() => {
+      scheduleNativeReminders();
+      openFromNotification();
+    }, 1000);
+    setInterval(() => {
+      if (document.visibilityState === "visible") scheduleNativeReminders();
+    }, 30000);
+    document.addEventListener("visibilitychange", scheduleNativeReminders);
+  }
 
   if (desktop?.notify) {
     setInterval(checkReminders, 30000);

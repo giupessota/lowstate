@@ -29,6 +29,7 @@ final class LowstateViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         google.anchor = self
+        LowstateNotifications.shared.webView = webView
         guard let controller = webView?.configuration.userContentController else { return }
         controller.addUserScript(WKUserScript(source: store.bridgeScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.addScriptMessageHandler(LowstateMessageHandler(owner: self, store: store, google: google), contentWorld: .page, name: "lowstate")
@@ -102,6 +103,14 @@ private final class LowstateMessageHandler: NSObject, WKScriptMessageHandlerWith
                 return
             }
             replyHandler(["ok": store.writeSync(name, body["value"])], nil)
+        // Reminders handed to iOS (LowstateNotifications.swift).
+        case "notifySchedule":
+            let items = body["items"] as? [[String: Any]] ?? []
+            LowstateNotifications.shared.schedule(items, snoozeLabel: body["snoozeLabel"] as? String ?? "Snooze 10 min") { replyHandler($0, nil) }
+        case "notifyTest":
+            LowstateNotifications.shared.test(title: body["title"] as? String ?? "Lowstate", body: body["body"] as? String ?? "") { replyHandler($0, nil) }
+        case "notifyPending":
+            replyHandler(LowstateNotifications.shared.takePending() ?? [:], nil)
         case "googleInfo":
             replyHandler(google.info(), nil)
         case "googleLogin":
