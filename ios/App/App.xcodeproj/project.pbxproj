@@ -14,6 +14,7 @@
 		A1B2C3D4E5F6071829304A5C /* LowstateViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A5B /* LowstateViewController.swift */; };
 		A1B2C3D4E5F6071829304A5E /* LowstateGoogle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A5D /* LowstateGoogle.swift */; };
 		A1B2C3D4E5F6071829304A60 /* LowstateNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A5F /* LowstateNotifications.swift */; };
+		A1B2C3D4E5F6071829304A62 /* LowstateCalendars.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A61 /* LowstateCalendars.swift */; };
 		504EC30D1FED79650016851F /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30B1FED79650016851F /* Main.storyboard */; };
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
@@ -29,6 +30,7 @@
 		A1B2C3D4E5F6071829304A5B /* LowstateViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LowstateViewController.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6071829304A5D /* LowstateGoogle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LowstateGoogle.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6071829304A5F /* LowstateNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LowstateNotifications.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6071829304A61 /* LowstateCalendars.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LowstateCalendars.swift; sourceTree = "<group>"; };
 		504EC30C1FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		504EC30E1FED79650016851F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
@@ -76,6 +78,7 @@
 				A1B2C3D4E5F6071829304A5B /* LowstateViewController.swift */,
 				A1B2C3D4E5F6071829304A5D /* LowstateGoogle.swift */,
 				A1B2C3D4E5F6071829304A5F /* LowstateNotifications.swift */,
+				A1B2C3D4E5F6071829304A61 /* LowstateCalendars.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -171,6 +174,7 @@
 				A1B2C3D4E5F6071829304A5C /* LowstateViewController.swift in Sources */,
 				A1B2C3D4E5F6071829304A5E /* LowstateGoogle.swift in Sources */,
 				A1B2C3D4E5F6071829304A60 /* LowstateNotifications.swift in Sources */,
+				A1B2C3D4E5F6071829304A62 /* LowstateCalendars.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

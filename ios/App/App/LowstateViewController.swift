@@ -17,6 +17,7 @@ import WebKit
 final class LowstateViewController: CAPBridgeViewController {
     private let store = LowstateStore()
     private let google = LowstateGoogle()
+    private let calendars = LowstateCalendars()
 
     // On the iPad the page uses the computer layout, which has no room for
     // the clock and battery at the top: the status bar is hidden there.
@@ -36,7 +37,7 @@ final class LowstateViewController: CAPBridgeViewController {
         LowstateNotifications.shared.install()
         guard let controller = webView?.configuration.userContentController else { return }
         controller.addUserScript(WKUserScript(source: store.bridgeScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        controller.addScriptMessageHandler(LowstateMessageHandler(owner: self, store: store, google: google), contentWorld: .page, name: "lowstate")
+        controller.addScriptMessageHandler(LowstateMessageHandler(owner: self, store: store, google: google, calendars: calendars), contentWorld: .page, name: "lowstate")
     }
 
     // A backup goes through the share sheet ("Save to Files", AirDrop…).
@@ -66,11 +67,13 @@ private final class LowstateMessageHandler: NSObject, WKScriptMessageHandlerWith
     private weak var owner: LowstateViewController?
     private let store: LowstateStore
     private let google: LowstateGoogle
+    private let calendars: LowstateCalendars
 
-    init(owner: LowstateViewController, store: LowstateStore, google: LowstateGoogle) {
+    init(owner: LowstateViewController, store: LowstateStore, google: LowstateGoogle, calendars: LowstateCalendars) {
         self.owner = owner
         self.store = store
         self.google = google
+        self.calendars = calendars
     }
 
     private func failure(_ error: Error) -> [String: Any] {
@@ -115,6 +118,19 @@ private final class LowstateMessageHandler: NSObject, WKScriptMessageHandlerWith
             LowstateNotifications.shared.test(title: body["title"] as? String ?? "Lowstate", body: body["body"] as? String ?? "") { replyHandler($0, nil) }
         case "notifyPending":
             replyHandler(LowstateNotifications.shared.takePending() ?? [:], nil)
+        // Calendars (LowstateCalendars.swift).
+        case "calendarsLoad":
+            replyHandler(calendars.load(), nil)
+        case "calendarsWrite":
+            replyHandler(["ok": calendars.write(body["name"] as? String ?? "", body["value"])], nil)
+        case "calendarPassword":
+            replyHandler(["ok": calendars.setPassword(body["value"] as? String)], nil)
+        case "calendarFetch":
+            let url = body["url"] as? String ?? ""
+            Task {
+                let result = await calendars.fetch(url)
+                await MainActor.run { replyHandler(result, nil) }
+            }
         case "googleInfo":
             replyHandler(google.info(), nil)
         case "googleLogin":
