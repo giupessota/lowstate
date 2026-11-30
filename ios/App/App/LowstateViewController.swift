@@ -30,6 +30,10 @@ final class LowstateViewController: CAPBridgeViewController {
         super.capacitorDidLoad()
         google.anchor = self
         LowstateNotifications.shared.webView = webView
+        // Capacitor makes its own router the notification delegate when the
+        // bridge starts; with no plugin behind it, reminders were dropped
+        // while the app was open. Lowstate's handler takes over again.
+        LowstateNotifications.shared.install()
         guard let controller = webView?.configuration.userContentController else { return }
         controller.addUserScript(WKUserScript(source: store.bridgeScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         controller.addScriptMessageHandler(LowstateMessageHandler(owner: self, store: store, google: google), contentWorld: .page, name: "lowstate")
