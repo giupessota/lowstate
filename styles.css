@@ -46,10 +46,38 @@
   --page-shadow: 0 0 0 1px rgba(245, 245, 240, .06);
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Design system: one type scale, one spacing scale, three radii, three
+     surfaces, and the same states everywhere. */
+  --text-overline: 600 11px/1.3 var(--sans);
+  --text-caption: 500 12px/1.4 var(--sans);
+  --text-small: 400 13px/1.45 var(--sans);
+  --text-body: 400 15px/1.45 var(--sans);
+  --text-title: 600 17px/1.3 var(--sans);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --surface-1: var(--paper);
+  --surface-2: var(--paper-2);
+  --surface-3: #2e2e2e;
+  --hover: rgba(245, 245, 240, .05);
+  --pressed: rgba(245, 245, 240, .09);
+  --selected: color-mix(in srgb, var(--lime) 14%, transparent);
+  --danger: var(--vermilion);
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
+  --surface-3: #e8e8e2;
+  --hover: rgba(23, 23, 23, .04);
+  --pressed: rgba(23, 23, 23, .08);
+  --selected: color-mix(in srgb, var(--lime) 35%, transparent);
   --lime-ink: #5b6f0f;
   --desk: #f5f5f0;
   --paper: #ffffff;
@@ -1274,7 +1302,7 @@ body.is-resizing, body.is-resizing * { cursor: ns-resize !important; user-select
   grid-template-columns: repeat(7, minmax(0, 1fr));
   grid-auto-rows: minmax(0, 1fr);
   min-height: 0;
-  border-top: 1.5px solid var(--ink);
+  border-top: 1px solid var(--rule);
 }
 .month-cell {
   display: flex;
@@ -2510,6 +2538,58 @@ body.is-dragging .item:not(.dragging) { cursor: grabbing; }
 dialog.sheet { border: 1px solid var(--rule); border-radius: 18px; background: var(--paper); }
 ::selection { background: color-mix(in srgb, var(--lime) 45%, transparent); }
 
+/* Text: no italics (the paper planner's handwriting); quiet hints are
+   muted instead. Placeholders read as placeholders. */
+.side-empty, .proverb-tr, .capture-preview.is-example, .load-text, .cal-privacy, .focus-hint,
+.detail-insight, .pattern-note, .color-note, .closed-good { font-style: normal; }
+::placeholder, .day-capture input::placeholder, .mood-reason::placeholder, .habit-add input::placeholder,
+.dump-form textarea::placeholder { color: var(--muted); font-style: normal; opacity: 1; }
+.event-line.is-allday .event-title, .line.is-ghost .line-title, .mini.is-ghost .item-body { font-style: normal; opacity: .7; }
+
+/* Overlines: one style for every small section label. */
+.focus-head, .load-title, .module-toggle, .field-label, .side-head h2, .range-sub, .day-moon, .shop-head h3 {
+  letter-spacing: .08em;
+}
+
+/* Category labels: tinted pills, readable on both themes. */
+.stamp {
+  border: 0;
+  background: color-mix(in srgb, var(--cat, var(--muted)) 20%, transparent);
+  color: color-mix(in srgb, var(--cat, var(--muted)) 55%, var(--ink));
+}
+:root[data-theme="light"] .stamp { background: color-mix(in srgb, var(--cat, var(--muted)) 14%, transparent); color: color-mix(in srgb, var(--cat, var(--muted)) 80%, var(--ink)); }
+.seal { width: auto; height: 18px; padding: 0 6px; border-radius: 99px; font: 700 10.5px/18px var(--sans); }
+
+/* Timeline blocks: soft cards with a color bar. */
+.block {
+  border-left-width: 3px;
+  border-radius: 4px var(--radius-sm) var(--radius-sm) 4px;
+  background: color-mix(in srgb, var(--cat, var(--indigo)) 18%, var(--surface-1));
+  box-shadow: none;
+}
+.block:hover { box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.block-title { font-weight: 600; }
+.block-time { color: color-mix(in srgb, var(--ink) 70%, transparent); }
+.block .check { border-radius: 50%; }
+.now-line, .now-line::before { background: var(--vermilion); }
+
+/* Mental load: a segmented bar, not a row of boxes. */
+.load { border: 0; border-radius: var(--radius-md); }
+.load-ticks { gap: 3px; }
+.load-tick { height: 8px; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.load-tick:hover { transform: scaleY(1.4); }
+.load-tick.is-estimate { outline: 0; background: color-mix(in srgb, var(--load) 35%, transparent); }
+
+/* Page titles: the name of the month/week instead of a big number. */
+.month-num { display: none; }
+
+/* Dialogs and menus sit on the third surface. */
+dialog.sheet { background: var(--surface-1); box-shadow: 0 24px 60px rgba(0, 0, 0, .45); }
+dialog::backdrop { background: rgba(10, 10, 10, .55); backdrop-filter: blur(2px); }
+.chip { border-radius: 99px; }
+.seg { border-radius: 10px; }
+.seg button { border-radius: 8px; }
+
 /* ===== Tablet (iPad and other touch screens ≥ 700 px) =====
    The same notebook, made for fingers: a slim cover with the views, "To
    schedule" and "Overdue" in a drawer, a floating + to write something
@@ -2694,3 +2774,127 @@ html.tablet .seg button { min-height: 40px; }
   html.tablet .day-view .page-right { background-image: var(--grid-image); background-size: var(--grid-size) var(--grid-size); background-repeat: repeat; }
   html.tablet .day-view[data-pane="list"] .page-left, html.tablet .day-view[data-pane="time"] .page-right { display: none; }
 }
+
+/* ===== Tablet refinements (design system applied) ===== */
+/* Each view's pages: the day two halves, week and habits a wider left
+   page, the month the whole width. */
+html.tablet .spread { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+html.tablet .day-view .spread, html.tablet .dump-spread, html.tablet .shop-spread { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+html.tablet .month-spread { grid-template-columns: minmax(0, 1fr); }
+html.tablet .spread, html.tablet .day-view .spread { column-gap: var(--space-3); }
+
+/* Room under the floating +, so it never covers the last line. */
+html.tablet .page { padding-bottom: 88px; }
+html.tablet .day-view .page-left { padding-bottom: 18px; }
+
+/* Task lines: title first, then time, category and flags on the line below. */
+html.tablet .line .item-body { gap: 4px 8px; }
+html.tablet .line .line-title { flex: 1 1 100%; order: -1; font-size: 17px; }
+html.tablet .line .line-time { font-size: 13px; font-weight: 500; }
+html.tablet .line.is-done .line-title { text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent); }
+html.tablet .stamp { padding: 0 8px; font-size: 11px; line-height: 20px; }
+html.tablet .seal { height: 20px; font-size: 11.5px; line-height: 20px; }
+html.tablet .focus-head { margin-top: var(--space-4); font: var(--text-overline); letter-spacing: .08em; }
+html.tablet .focus-hint { padding-left: 46px; font-size: 14px; }
+
+/* Timeline blocks on the tablet. */
+html.tablet .block { padding: 6px 10px; gap: 10px; }
+html.tablet .block .check { width: 22px; height: 22px; margin-top: 1px; }
+html.tablet .block .check svg.i { width: 20px; height: 20px; }
+html.tablet .block-title { font-size: 15px; }
+html.tablet .block-time { font-size: 12.5px; }
+
+/* Mental load on the tablet: the bar is the thing you tap. */
+html.tablet .load { padding: var(--space-4); }
+html.tablet .load-title { font: var(--text-overline); letter-spacing: .08em; }
+html.tablet .load-ticks { gap: 4px; margin: var(--space-3) 0 var(--space-2); }
+html.tablet .load-tick { height: 28px; border-radius: 8px; }
+html.tablet .load-tick:hover { transform: none; }
+html.tablet .load-text { font-size: 14px; }
+
+/* The drawer: a proper panel with its own scroll and roomy rows. */
+html.tablet .app.drawer-open .side-drawer { gap: var(--space-5); padding: calc(24px + env(safe-area-inset-top)) var(--space-5) var(--space-5); background: #141414; border-right: 1px solid var(--cover-line); }
+html.tablet .side-drawer .side-head { gap: var(--space-2); }
+html.tablet .side-drawer .side-head h2 { font: var(--text-overline); letter-spacing: .1em; }
+html.tablet .side-drawer .side-list { gap: var(--space-2); }
+html.tablet .side-drawer .side-list .line, html.tablet .side-drawer .mini {
+  min-height: 56px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(245, 245, 240, .05);
+  font-size: 16px;
+}
+html.tablet .side-drawer .capture { padding: 0 14px; border-radius: var(--radius-md); }
+html.tablet .side-drawer .side-empty { font-size: 14px; }
+html.tablet .side-drawer .link-btn { min-height: 36px; font-size: 13px; }
+
+/* Settings and the task editor: sized for a tablet, actions always in reach. */
+html.tablet #settingsDialog { width: min(720px, calc(100vw - 64px)); }
+html.tablet .set-tabs { flex-wrap: wrap; }
+html.tablet .set-tabs button { flex: 1 0 auto; }
+html.tablet .set-row { min-height: 56px; font-size: 16px; }
+html.tablet #itemDialog { width: min(600px, calc(100vw - 64px)); }
+html.tablet #itemDialog .sheet-body { padding-bottom: 0; }
+html.tablet #itemDialog .sheet-foot {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -24px;
+  padding: var(--space-3) 24px calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rule);
+  background: var(--surface-1);
+}
+/* Must / Could / Not today right under the title: the most common change. */
+html.tablet #itemDialog .sheet-head { order: -2; }
+html.tablet #itemDialog .field:has(> .focus-seg) { order: -1; }
+html.tablet #itemDialog .focus-seg button { flex: 1; }
+
+/* Week and habits held upright: one column. */
+@media (orientation: portrait) {
+  html.tablet .spread { display: flex; flex-direction: column; overflow-y: auto; }
+  html.tablet .spread > .page { flex: none; min-height: auto; overflow: visible; border-radius: var(--radius-lg) !important; }
+  html.tablet .page-left::after { display: none; }
+  html.tablet .day-view .spread { overflow: hidden; }
+  html.tablet .day-view .spread > .page { flex: 1; min-height: 0; overflow-y: auto; }
+  html.tablet .day-view .page-left { overflow: hidden; }
+}
+
+/* Month on the tablet: bigger days, more of each day readable. */
+html.tablet .month-weekdays { font-size: 12px; }
+html.tablet .month-grid { grid-auto-rows: minmax(104px, 1fr); }
+/* Moving a task between Must / Could / Not today is done in its editor (it's
+   the first row there): the inline chips would squeeze every title. */
+html.tablet .line .focus-move { display: none; }
+.month-weekdays { border-bottom: 1px solid var(--rule); }
+/* The drawer's slips (To schedule, Overdue) at tablet size. */
+html.tablet .side-drawer .slip { min-height: 56px; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-md); }
+html.tablet .side-drawer .slip-title { font-size: 16px; line-height: 1.35; }
+html.tablet .side-drawer .slip .stamp { margin-top: 4px; }
+html.tablet #itemDialog .focus-seg { width: 100%; }
+/* Habits on the tablet: taller rows, readable names, and today's circle big
+   enough to tick with a finger (the other days stay a compact record). */
+html.tablet .habit-grid { grid-template-columns: minmax(130px, 190px) repeat(var(--days), minmax(0, 1fr)) 64px; row-gap: 10px; }
+html.tablet .hg-name { min-height: 44px; font-size: 16px; }
+html.tablet .hg-day { font-size: 10.5px; }
+html.tablet .hg-cell { width: min(14px, 100%); }
+html.tablet .hg-cell.is-today { position: relative; width: 26px; z-index: 1; }
+html.tablet .hg-cell.is-today::before { content: ""; position: absolute; inset: -9px; }
+html.tablet .hg-edit { width: 36px; height: 36px; }
+/* Month index: quiet labels on the edge, the open month in lime. */
+.month-tab { border-radius: 0 8px 8px 0; background: var(--surface-1); color: var(--muted); font: 600 9px var(--sans); letter-spacing: .04em; box-shadow: none; }
+.month-tab:hover { background: var(--surface-2); color: var(--ink); }
+.month-tab.active { background: var(--lime); color: var(--on-lime); }
+/* Phones: the same task lines as the tablet (title first, details below,
+   moving between Must / Could / Not today from the editor). */
+@media (max-width: 640px) {
+  .line .focus-move { display: none; }
+  .line { align-items: center; gap: 12px; padding: 6px 4px; }
+  .line .item-body { gap: 3px 8px; }
+  .line .line-title { flex: 1 1 100%; order: -1; font-size: 16px; }
+  .check { position: relative; width: 22px; height: 22px; margin-top: 0; border-radius: 6px; }
+  .check::before { content: ""; position: absolute; inset: -11px; }
+  .check svg.i { width: 20px; height: 20px; }
+  .page-head { flex-wrap: wrap; row-gap: 6px; }
+  .page-head .progress-label, .page-head .head-count { order: 3; }
+}
+/* Done: struck through in gray, not red ink. */
+.line.is-done .line-title, .block.is-done .block-title { text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent); }
