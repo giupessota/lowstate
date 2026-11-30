@@ -8,6 +8,9 @@
   const desktop = window.desktopGadget || null;
   const calendarsApi = window.desktopCalendars || null;
   const syncApi = window.desktopSync || null;
+  // The iPhone/iPad app's native side (ios/App/App/LowstateViewController.swift).
+  const nativeApp = window.desktopStorage?.platform === "ios" && typeof window.desktopStorage.call === "function" ? window.desktopStorage : null;
+  let nativeScheduleTimer = null;
 
   const KEYS = {
     items: "type-todo.planner.items.v1",
@@ -863,7 +866,11 @@
       els.rangeTitle.textContent = `${t("viewHabits")} · ${capitalize(formatDate(state.anchor, { month: "long", year: "numeric" }))}`;
       els.todayBtn.disabled = state.anchor.getMonth() === now.getMonth() && state.anchor.getFullYear() === now.getFullYear();
     } else if (view === "day") {
-      els.rangeTitle.textContent = capitalize(formatDate(state.anchor, { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+      // Phones get a short date that fits beside the buttons.
+      const narrow = window.matchMedia("(max-width: 640px)").matches;
+      els.rangeTitle.textContent = capitalize(formatDate(state.anchor, narrow
+        ? { weekday: "short", day: "numeric", month: "short" }
+        : { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
       els.todayBtn.disabled = anchorISO() === todayISO();
     } else if (view === "month") {
       els.rangeTitle.textContent = capitalize(formatDate(state.anchor, { month: "long", year: "numeric" }));
@@ -2091,10 +2098,17 @@
     const memo = focusMemo();
     renderViews();
     restoreFocus(memo);
+    queueNativeReminders();
   }
 
   function renderViews() {
     els.brandYear.textContent = String(new Date().getFullYear());
+    document.querySelectorAll(".tab-btn[data-tab-view]").forEach((button) => {
+      const active = button.dataset.tabView === state.view;
+      button.classList.toggle("active", active);
+      if (active) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    });
     document.querySelectorAll(".nav-btn").forEach((button) => {
       const active = button.dataset.view === state.view;
       button.classList.toggle("active", active);
@@ -2315,8 +2329,17 @@
     state.draft.priority = state.draft.priority === "urgent" ? "normal" : "urgent";
     renderEditor();
   });
+  // A tap on the dim area around a dialog closes it; a drag that started
+  // inside (scrolling a row of tabs on a phone, selecting text) and ended
+  // outside doesn't, although the browser reports it as a click there.
+  let pressTarget = null;
+  document.addEventListener("pointerdown", (event) => {
+    pressTarget = event.target;
+  }, true);
+  const tappedOutside = (dialog, event) => event.target === dialog && pressTarget === dialog;
+
   els.itemDialog.addEventListener("click", (event) => {
-    if (event.target === els.itemDialog) {
+    if (tappedOutside(els.itemDialog, event)) {
       els.itemDialog.close();
       return;
     }
@@ -2644,9 +2667,11 @@
     } else if (setting === "notifyOn" || setting === "morningOn" || setting === "closureOn") {
       state.settings[setting] = value === "on";
       persistSettings();
+      queueNativeReminders();
     } else if (setting === "notifyLead") {
       state.settings.notifyLead = [5, 10, 15, 30].includes(Number(value)) ? Number(value) : 10;
       persistSettings();
+      queueNativeReminders();
     } else if (setting === "alwaysOnTop") {
       Store.setRaw(KEYS.alwaysOnTop, value);
       desktop?.setAlwaysOnTop(value === "on");
@@ -2779,6 +2804,7 @@
   els.settingsDialog.addEventListener("close", () => closeColorPicker(false));
 
   els.settingsBtn.addEventListener("click", () => {
+    closeMore();
     showSettingsTab(settingsTab);
     renderSettings();
     els.settingsDialog.showModal();
@@ -2798,7 +2824,7 @@
       renderSettings();
       return;
     }
-    if (event.target === els.settingsDialog) {
+    if (tappedOutside(els.settingsDialog, event)) {
       els.settingsDialog.close();
       return;
     }
@@ -2987,7 +3013,7 @@
   let syncInfo = null;
   let syncConnecting = false;
   const SYNC_KINDS = { google: "syncUseGoogle", icloud: "syncUseIcloud", onedrive: "syncUseOnedrive" };
-  const platformName = (platform) => (platform === "win32" ? "Windows" : platform === "darwin" ? "Mac" : platform || "");
+  const platformName = (platform) => (platform === "win32" ? "Windows" : platform === "darwin" ? "Mac" : platform === "ios" ? "iOS" : platform || "");
 
   function syncWhen(ms) {
     if (!ms) return t("syncNever");
@@ -3036,6 +3062,10 @@
         h("p", { class: "field-hint", text: t("syncGoogleWaiting") }),
         h("div", { class: "btn-row" }, h("button", { type: "button", class: "btn ghost", "data-sync-google-cancel": "", text: t("cancel") })));
     }
+    // The iPhone/iPad app carries its Google client or has none to load.
+    if (!google.configured && info.folders === false) {
+      return h("div", { class: "sync-google" }, h("p", { class: "field-hint", text: t("syncGoogleNoClientApp") }));
+    }
     if (google.configured) {
       return h("div", { class: "sync-google" },
         google.builtIn ? h("p", { class: "field-hint", text: t("syncGoogleBuiltIn") }) : null,
@@ -3058,15 +3088,17 @@
     const info = syncInfo;
     if (!info.target) {
       const suggestions = info.suggestions || [];
+      // The iPhone/iPad app has no synced folders, only Google Drive.
+      const folders = info.folders !== false;
       // replaceChildren (unlike h) would print a null child as "null".
       els.syncBox.replaceChildren(...[
         h("p", { class: "sync-way", text: t("syncWayGoogle") }),
         googleBlock(info),
-        h("p", { class: "sync-way", text: t("syncWayFolder") }),
-        suggestions.length ? null : h("p", { class: "field-hint", text: t("syncNoDrive") }),
-        h("div", { class: "btn-row" },
+        folders ? h("p", { class: "sync-way", text: t("syncWayFolder") }) : null,
+        !folders || suggestions.length ? null : h("p", { class: "field-hint", text: t("syncNoDrive") }),
+        folders ? h("div", { class: "btn-row" },
           ...suggestions.map((entry) => h("button", { type: "button", class: "btn", "data-sync-use": entry.path, title: entry.path, text: t(SYNC_KINDS[entry.kind] || "syncChoose") })),
-          h("button", { type: "button", class: "btn", "data-sync-choose": "", text: t(suggestions.length ? "syncChooseOther" : "syncChoose") })),
+          h("button", { type: "button", class: "btn", "data-sync-choose": "", text: t(suggestions.length ? "syncChooseOther" : "syncChoose") })) : null,
         h("p", { class: "field-hint", text: t("syncKept") }),
       ].filter(Boolean));
       return;
@@ -3314,7 +3346,35 @@
 
   // ---------- interactions ----------
   document.querySelectorAll(".nav-btn").forEach((button) => {
-    button.addEventListener("click", () => setView(button.dataset.view));
+    button.addEventListener("click", () => {
+      closeMore();
+      setView(button.dataset.view);
+    });
+  });
+
+  // ---------- phones: tab bar, "More" and the day's two panes ----------
+  // The tab bar holds the main views; "More" opens the cover (sidebar) over
+  // the page with the rest: brain dump, shopping, to schedule, settings.
+  const appShell = document.querySelector(".app");
+  function closeMore() {
+    appShell.classList.remove("more-open");
+  }
+  document.getElementById("tabbar").addEventListener("click", (event) => {
+    const tab = event.target.closest("[data-tab-view]");
+    if (tab) {
+      closeMore();
+      setView(tab.dataset.tabView);
+    } else if (event.target.closest("[data-tab-more]")) {
+      appShell.classList.toggle("more-open");
+    }
+  });
+  document.getElementById("moreClose").addEventListener("click", closeMore);
+  // On a phone the day shows either its list or its hours.
+  els.dayView.querySelector(".day-switch").addEventListener("click", (event) => {
+    const pane = event.target.closest("[data-day-pane]")?.dataset.dayPane;
+    if (!pane) return;
+    els.dayView.dataset.pane = pane;
+    els.dayView.querySelectorAll("[data-day-pane]").forEach((button) => button.setAttribute("aria-selected", String(button.dataset.dayPane === pane)));
   });
   els.prevBtn.addEventListener("click", () => shift(-1));
   els.nextBtn.addEventListener("click", () => shift(1));
@@ -3398,7 +3458,7 @@
   });
 
   els.habitDialog.addEventListener("click", (event) => {
-    if (event.target === els.habitDialog) {
+    if (tappedOutside(els.habitDialog, event)) {
       els.habitDialog.close();
       return;
     }
@@ -3444,7 +3504,7 @@
     openHabitEditor(detailHabitId);
   });
   els.habitDetail.addEventListener("click", (event) => {
-    if (event.target === els.habitDetail) els.habitDetail.close();
+    if (tappedOutside(els.habitDetail, event)) els.habitDetail.close();
   });
   // Times are typed or stepped in a time field; the row isn't redrawn while
   // typing, only the duration next to it is switched on or off.
@@ -3864,7 +3924,7 @@
     if (button) pickResult(searchResults[Number(button.dataset.index)]);
   });
   els.searchDialog.addEventListener("click", (event) => {
-    if (event.target === els.searchDialog) els.searchDialog.close();
+    if (tappedOutside(els.searchDialog, event)) els.searchDialog.close();
   });
   document.addEventListener("keydown", (event) => {
     if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
@@ -3986,7 +4046,7 @@
   });
   els.closureCancel.addEventListener("click", () => els.closureDialog.close());
   els.closureDialog.addEventListener("click", (event) => {
-    if (event.target === els.closureDialog) els.closureDialog.close();
+    if (tappedOutside(els.closureDialog, event)) els.closureDialog.close();
   });
   els.closureForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -4193,6 +4253,8 @@
   // Choosing a period: press on a half hour and drag across more of them
   // (up or down); letting go opens the field for that period.
   let slotPick = null;
+  // A finger scrolls the timeline; a tap on a half hour opens it (30 min).
+  let slotTap = null;
   function slotMinutesAt(clientY) {
     const inner = els.timeline.querySelector(".timeline-inner");
     const first = Number(inner.dataset.firstHour);
@@ -4219,6 +4281,10 @@
   els.timeline.addEventListener("pointerdown", (event) => {
     const slot = event.target.closest(".hour-slot");
     if (!slot || event.button !== 0) return;
+    if (event.pointerType === "touch") {
+      slotTap = { slot: slot.dataset.slot, x: event.clientX, y: event.clientY };
+      return;
+    }
     event.preventDefault();
     const at = Planner.timeToMinutes(slot.dataset.slot);
     slotPick = { anchor: at, current: at };
@@ -4231,7 +4297,16 @@
     slotPick.current = at;
     drawPick();
   });
-  window.addEventListener("pointerup", () => {
+  window.addEventListener("pointercancel", () => {
+    slotTap = null;
+  });
+  window.addEventListener("pointerup", (event) => {
+    if (slotTap) {
+      const tap = slotTap;
+      slotTap = null;
+      if (Math.abs(event.clientX - tap.x) < 10 && Math.abs(event.clientY - tap.y) < 10) openSlot(tap.slot, 30);
+      return;
+    }
     if (!slotPick) return;
     const { from, to } = pickRange();
     slotPick = null;
@@ -4511,7 +4586,7 @@
   };
 
   function renderNotifySettings() {
-    els.notifyWebNote.textContent = t("notifyDesktopOnly");
+    els.notifyWebNote.textContent = t(nativeApp ? "notifyDevice" : "notifyDesktopOnly");
     els.notifyKinds.querySelectorAll("[data-notify-kind]").forEach((chip) => {
       const on = state.settings.notifyKinds[chip.dataset.notifyKind] !== false;
       chip.classList.toggle("active", on);
@@ -4519,7 +4594,8 @@
     });
     if (document.activeElement !== els.morningAt) els.morningAt.value = state.settings.morningAt;
     if (document.activeElement !== els.closureAt) els.closureAt.value = state.settings.closureAt;
-    els.notifyTest.disabled = !desktop?.notify;
+    els.notifyTest.disabled = !desktop?.notify && !nativeApp;
+    queueNativeReminders();
   }
 
   // "3 meetings (first at 10:00) · Gym at 18:00 · 2 must-do"
@@ -4563,6 +4639,28 @@
     });
   }
 
+  // The words of a reminder as it is shown at `now`.
+  function reminderMessage(reminder, now = Date.now()) {
+    if (reminder.kind === "closure") return { title: t("closeDay"), body: t("closeNotifyBody"), iso: reminder.iso, action: "closure" };
+    if (reminder.kind === "lunch") {
+      return { title: t("lunchNotifyTitle"), body: t("lunchNotifyBody", { start: reminder.start, end: reminder.end }), iso: reminder.iso };
+    }
+    if (reminder.kind === "morning") return { title: t("morningTitle"), body: morningBody(reminder.iso), iso: reminder.iso };
+    const minutes = Math.round((reminder.at + state.settings.notifyLead * 60000 - now) / 60000);
+    const when = minutes > 0 ? t("remindIn", { time: reminder.start, n: minutes })
+      : minutes < 0 ? t("remindStarted", { time: reminder.start }) : t("remindNow", { time: reminder.start });
+    const extra = reminder.kind === "meeting"
+      ? [reminder.event.location, calendarById(reminder.event.calendarId)?.name].filter(Boolean)
+      : [];
+    return {
+      title: reminder.title || t("untitledEvent"),
+      body: [when, ...extra].join(" · "),
+      iso: reminder.iso,
+      snooze: reminder.key,
+      snoozeLabel: t("snooze10"),
+    };
+  }
+
   // Checked every 30 seconds: anything whose moment has come in the last ten
   // minutes and wasn't shown yet becomes a notification. Older ones (the
   // computer was asleep) are skipped rather than delivered late.
@@ -4580,31 +4678,7 @@
     if (!due.length) return;
     due.forEach((reminder) => {
       notified[reminder.key] = now;
-      if (reminder.kind === "closure") {
-        desktop.notify({ title: t("closeDay"), body: t("closeNotifyBody"), iso: reminder.iso, action: "closure" });
-        return;
-      }
-      if (reminder.kind === "lunch") {
-        desktop.notify({ title: t("lunchNotifyTitle"), body: t("lunchNotifyBody", { start: reminder.start, end: reminder.end }), iso: reminder.iso });
-        return;
-      }
-      if (reminder.kind === "morning") {
-        desktop.notify({ title: t("morningTitle"), body: morningBody(reminder.iso), iso: reminder.iso });
-        return;
-      }
-      const minutes = Math.round((reminder.at + state.settings.notifyLead * 60000 - now) / 60000);
-      const when = minutes > 0 ? t("remindIn", { time: reminder.start, n: minutes })
-        : minutes < 0 ? t("remindStarted", { time: reminder.start }) : t("remindNow", { time: reminder.start });
-      const extra = reminder.kind === "meeting"
-        ? [reminder.event.location, calendarById(reminder.event.calendarId)?.name].filter(Boolean)
-        : [];
-      desktop.notify({
-        title: reminder.title || t("untitledEvent"),
-        body: [when, ...extra].join(" · "),
-        iso: reminder.iso,
-        snooze: reminder.key,
-        snoozeLabel: t("snooze10"),
-      });
+      desktop.notify(reminderMessage(reminder, now));
     });
     saveNotified();
   }
@@ -4627,9 +4701,96 @@
     state.settings.morningAt = els.morningAt.value;
     persistSettings();
   });
-  els.notifyTest.addEventListener("click", () => {
+  els.notifyTest.addEventListener("click", async () => {
+    if (nativeApp) {
+      const result = await nativeApp.call({ type: "notifyTest", title: "Lowstate", body: t("notifyTestBody") }).catch(() => null);
+      if (result?.error === "denied") toast(t("notifyDenied"));
+      return;
+    }
     desktop?.notify?.({ title: "Lowstate", body: t("notifyTestBody"), iso: todayISO() });
   });
+
+  // ---------- reminders on the iPhone/iPad ----------
+  // The app is asleep when it isn't on screen, so instead of checking every
+  // 30 seconds the reminders of the next seven days are handed to iOS, which
+  // shows them on time with the app closed. The list is redone after every
+  // change and whenever the app is opened or left.
+  function upcomingReminders(now = Date.now()) {
+    const byKey = new Map();
+    for (let offset = 0; offset < 7; offset++) {
+      const day = Planner.addDays(new Date(now), offset);
+      if (offset) day.setHours(0, 0, 0, 0);
+      const iso = Core.toISODate(day);
+      Planner.reminders({
+        items: state.items,
+        habits: state.habits,
+        habitLog: state.habitLog,
+        events: state.events,
+        now: day,
+        lead: state.settings.notifyLead,
+        kinds: state.settings.notifyKinds,
+        morningAt: state.settings.morningOn ? state.settings.morningAt : null,
+        closureAt: state.settings.closureOn && !state.closures[iso] ? state.settings.closureAt : null,
+        workday: state.settings.workday,
+      }).forEach((reminder) => {
+        if (!byKey.has(reminder.key)) byKey.set(reminder.key, reminder);
+      });
+    }
+    return [...byKey.values()].sort((a, b) => a.at - b.at);
+  }
+
+  let nativeScheduled = "";
+  function scheduleNativeReminders() {
+    nativeScheduleTimer = null;
+    if (!nativeApp) return;
+    const now = Date.now();
+    const list = [];
+    if (state.settings.notifyOn) {
+      upcomingReminders(now).forEach((reminder) => {
+        // Future ones at their time; one whose moment passed in the last ten
+        // minutes (just added) right away, once.
+        if (reminder.at > now) list.push({ reminder, at: reminder.at, shown: reminder.at });
+        else if (now - reminder.at < 10 * 60000 && !notified[reminder.key]) list.push({ reminder, at: now + 2000, shown: now });
+      });
+    }
+    // iOS keeps up to 64 waiting notifications per app.
+    const items = list.slice(0, 60).map(({ reminder, at, shown }) => {
+      // Counted as shown from its moment on, so it isn't sent again.
+      notified[reminder.key] = shown;
+      return { key: reminder.key, at, ...reminderMessage(reminder, shown) };
+    });
+    const text = JSON.stringify(items);
+    if (text === nativeScheduled) return;
+    nativeScheduled = text;
+    saveNotified();
+    nativeApp.call({ type: "notifySchedule", items, snoozeLabel: t("snooze10") }).catch(() => {});
+  }
+
+  function queueNativeReminders() {
+    if (!nativeApp || nativeScheduleTimer) return;
+    nativeScheduleTimer = setTimeout(scheduleNativeReminders, 1500);
+  }
+
+  // Opened by tapping a reminder: that day (and the closing ritual).
+  async function openFromNotification() {
+    const opened = await nativeApp.call({ type: "notifyPending" }).catch(() => null);
+    if (!opened?.iso) return;
+    document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
+    openDay(opened.iso);
+    if (opened.action === "closure") openClosure(opened.iso);
+  }
+
+  if (nativeApp) {
+    window.lowstateCheckNotification = openFromNotification;
+    setTimeout(() => {
+      scheduleNativeReminders();
+      openFromNotification();
+    }, 1000);
+    setInterval(() => {
+      if (document.visibilityState === "visible") scheduleNativeReminders();
+    }, 30000);
+    document.addEventListener("visibilitychange", scheduleNativeReminders);
+  }
 
   if (desktop?.notify) {
     setInterval(checkReminders, 30000);

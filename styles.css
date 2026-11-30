@@ -901,7 +901,7 @@ svg.i {
 .hour-label { width: var(--labels); flex: none; padding-top: 3px; color: var(--muted); font: 500 10.5px var(--mono); }
 .hour-row.is-covered .hour-label { visibility: hidden; }
 .hour-slots { display: flex; flex: 1; flex-direction: column; }
-.hour-slot { flex: 1; width: 100%; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: copy; touch-action: none; }
+.hour-slot { flex: 1; width: 100%; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: copy; touch-action: pan-y; }
 /* The period being chosen by dragging across half hours. */
 .slot-pick {
   position: absolute;
@@ -2332,6 +2332,113 @@ body.is-dragging .item:not(.dragging) { cursor: grabbing; }
   .topbar { flex-wrap: wrap; }
 }
 
+/* ===== Phones (the iPhone app, or a narrow browser) ===== */
+.tabbar, .day-switch, .more-close { display: none; }
+@media (max-width: 640px) {
+  html { -webkit-text-size-adjust: 100%; }
+  body { overflow: hidden; }
+  .app {
+    display: block;
+    height: 100dvh;
+    overflow-y: auto;
+    padding-bottom: calc(58px + env(safe-area-inset-bottom));
+  }
+  .stage { gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 12px 12px; }
+  .topbar { flex-wrap: nowrap; gap: 8px; min-height: 36px; }
+  .range h1 { font-size: 15px; }
+  .nav-controls { gap: 4px; }
+  .progress { display: none !important; }
+
+  /* The cover becomes the "More" sheet. */
+  .sidebar { display: none; }
+  .app.more-open .sidebar {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: flex;
+    overflow-y: auto;
+    padding: calc(14px + env(safe-area-inset-top)) 16px calc(70px + env(safe-area-inset-bottom));
+  }
+  .app.more-open .more-close {
+    position: absolute;
+    top: calc(10px + env(safe-area-inset-top));
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--cover-fill);
+    color: var(--cover-ink);
+  }
+  .more-close .i { width: 18px; height: 18px; }
+  .nav { flex-direction: column; margin-right: 0; }
+  .nav-btn[data-view="day"], .nav-btn[data-view="week"], .nav-btn[data-view="month"], .nav-btn[data-view="habits"] { display: none; }
+  .nav-btn.active { border-radius: 10px; }
+  .nav-btn.active::before, .nav-btn.active::after { display: none; }
+  .nav-btn kbd { display: none; }
+  .brand-year { display: none; }
+
+  .tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    display: flex;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--rule);
+    background: color-mix(in srgb, var(--paper) 94%, transparent);
+    backdrop-filter: blur(10px);
+  }
+  .tab-btn {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: 500 10.5px var(--sans);
+  }
+  .tab-btn .i { width: 22px; height: 22px; }
+  .tab-btn.active { color: var(--indigo); }
+
+  /* One page at a time, no folds, no month tabs. */
+  .spread, .day-view .spread, .month-spread, .dump-spread, .shop-spread { display: flex; flex-direction: column; gap: 12px; height: auto; overflow: visible; }
+  .page { padding: 16px 14px 12px; border-radius: 12px !important; }
+  .page-left::after, .month-tabs { display: none; }
+  .page-right { background-image: var(--grid-image); background-size: var(--grid-size) var(--grid-size); background-repeat: repeat; }
+  .day-view .page-right, .dump-view .page-right, .habits-view .page-right { overflow: visible; }
+
+  .day-switch {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 10px;
+    padding: 3px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+  .day-switch button { flex: 1; padding: 7px 0; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font: 500 13px var(--sans); }
+  .day-switch button[aria-selected="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+  .day-view[data-pane="list"] .page-left, .day-view[data-pane="time"] .page-right { display: none; }
+  .day-view .timeline { height: calc(100dvh - 250px); }
+
+  /* No zoom-in when a field gets focus (iOS zooms below 16 px). */
+  input, textarea, select { font-size: 16px !important; }
+  dialog.sheet { width: calc(100vw - 16px); max-height: calc(100dvh - 24px - env(safe-area-inset-top)); }
+  .month-grid { grid-auto-rows: minmax(64px, auto); }
+  .habits-view .page { overflow-x: auto; }
+}
+
+/* Touch screens have no hover: what appears on hover stays visible. */
+@media (hover: none) {
+  .focus-move, .module-hide, .shop-section, .shop-chip-forget, .block-resize::after { opacity: 1 !important; }
+}
+
 /* Short windows (the desktop app goes down to 560 px): the sidebar keeps
    its footer reachable and the lists scroll instead of running into it. */
 @media (max-height: 680px) {
@@ -2344,4 +2451,11 @@ body.is-dragging .item:not(.dragging) { cursor: grabbing; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
+}
+
+/* Phones: the settings tabs wrap onto two rows instead of running off the
+   edge of the dialog. */
+@media (max-width: 640px) {
+  .set-tabs { flex-wrap: wrap; }
+  .set-tabs button { flex: 1 0 auto; }
 }
