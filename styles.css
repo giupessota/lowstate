@@ -2898,3 +2898,15 @@ html.tablet .hg-edit { width: 36px; height: 36px; }
 }
 /* Done: struck through in gray, not red ink. */
 .line.is-done .line-title, .block.is-done .block-title { text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent); }
+
+/* The Cogitii signature: "by" and the official logo (light letters, lime
+   symbol: the cover is graphite in both themes). The "ii" symbol heads the
+   tablet's rail. */
+.brand-mark { display: none; }
+.brand-text .brand-by { display: inline-flex; align-items: center; gap: 5px; }
+.brand-logo { display: block; height: 13px; width: auto; }
+html.tablet .brand { flex-direction: column; align-items: center; gap: 8px; }
+html.tablet .brand-mark { display: block; width: 22px; height: auto; }
+html.tablet .brand-text strong { font-size: 13.5px; }
+html.tablet .brand-logo { height: 10px; }
+html.tablet .brand-text .brand-by { flex-direction: column; gap: 2px; }

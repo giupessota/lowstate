@@ -1,7 +1,7 @@
 {
   "name": "Lowstate",
   "short_name": "Lowstate",
-  "description": "Lower your mental entropy. A calm planner for your week.",
+  "description": "Lowstate by cogitii. A calm planner for your day and week.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

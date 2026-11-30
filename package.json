@@ -68,7 +68,7 @@
       }
     },
     "win": {
-      "icon": "assets/icon.ico",
+      "icon": "assets/icon-win.png",
       "artifactName": "${productName}-Setup-${version}-${arch}.${ext}",
       "target": [
         "nsis"
