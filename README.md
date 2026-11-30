@@ -4,7 +4,7 @@
 
 [![Build desktop apps](https://github.com/giupessota/lowstate/actions/workflows/build-desktop.yml/badge.svg)](https://github.com/giupessota/lowstate/actions/workflows/build-desktop.yml)
 
-A calm planner for Windows and macOS, inspired by Japanese paper planners
+A calm planner for Windows, macOS, iPhone and iPad, inspired by Japanese paper planners
 (Hobonichi): grid paper, washi tape, ink stamps and plenty of white space. It
 opens on today's page so you can write down everything the day needs, and
 switches to the week or the month when you want the bigger picture.
@@ -46,7 +46,7 @@ switches to the week or the month when you want the bigger picture.
   day; click a day to open it
 - Month index tabs on the page edge
 
-**Calendars** (desktop app)
+**Calendars** (desktop app and iPhone/iPad app)
 
 - Connect Google, Outlook and iCloud calendars by pasting each one's secret
   iCal link (Settings → Calendars). Meetings show up read-only on the
@@ -61,7 +61,9 @@ switches to the week or the month when you want the bigger picture.
   process, encrypted with the OS keychain (macOS Keychain / Windows DPAPI),
   in `calendars.json` next to the data snapshot. They never reach the page,
   aren't part of backups, and only the host is shown. Browsers can't read
-  these links (no CORS), so the web app doesn't offer calendars
+  these links (no CORS), so the web app doesn't offer calendars. On the
+  iPhone/iPad the app's native side fetches them and keeps the list with its
+  links in the device keychain
 - Work accounts (Google Workspace, Microsoft 365) may have the secret link
   turned off by an administrator
 
@@ -83,7 +85,7 @@ switches to the week or the month when you want the bigger picture.
   Reminders (macOS asks for permission the first time); brain dump thoughts
   can be sorted into the list
 
-**Same data on your computers** (desktop app)
+**Same data on your computers** (desktop app and iPhone/iPad app)
 
 - Settings → General → *Same data on your computers*, either way:
   - **Sign in with Google** (nothing to install — for a work computer):
@@ -107,6 +109,9 @@ switches to the week or the month when you want the bigger picture.
   renaming or recoloring on one reaches the other. Keyboard shortcuts and
   "always on top" stay on each computer. Changes from the other computer show up when you come
   back to the window (or with *Update*, if you're using it).
+- The iPhone/iPad app joins the same Google Drive files as one more
+  device (Google only — there are no synced folders on iOS), and its
+  calendars sync behind the same password.
 
 **Adding from outside the app** (desktop app)
 
@@ -125,8 +130,10 @@ switches to the week or the month when you want the bigger picture.
   main one (its color), all of them are searchable
 - Repeating tasks (daily, weekdays, weekly, every two weeks, monthly,
   yearly); the next one appears when you finish the current one
-- Desktop reminders for tasks, habits and meetings, with a 10-minute snooze,
-  a morning summary and an evening nudge to close the day
+- Reminders for tasks, habits and meetings, with a 10-minute snooze,
+  a morning summary and an evening nudge to close the day: desktop
+  notifications, or on the iPhone/iPad the next seven days handed to iOS so
+  they arrive with the app closed
 
 - "To schedule" list for things without a date, plus an Overdue list
 - Brain dump page: write everything on your mind on the left page, one line
@@ -143,8 +150,9 @@ switches to the week or the month when you want the bigger picture.
 - Automatic durable desktop snapshots plus manual backup and restore; in the
   desktop app a backup can include the calendars, their secret links
   encrypted with a password of yours (scrypt + AES-256-GCM)
-- Installable offline PWA and Electron desktop app; Windows tray support so
-  global shortcuts keep working after the window is closed
+- Installable offline PWA, Electron desktop app and an iPhone/iPad app
+  (Capacitor); Windows tray support so global shortcuts keep working after
+  the window is closed
 
 ## Download
 
@@ -153,6 +161,8 @@ Privacy policy: [giupessota.github.io/lowstate/privacy.html](https://giupessota.
 
 - **Web app:** [giupessota.github.io/lowstate](https://giupessota.github.io/lowstate/) — open it and click **Install** in the browser's address bar.
 - **Windows / macOS installer:** [latest release](https://github.com/giupessota/lowstate/releases/latest)
+- **iPhone / iPad:** not on the App Store; built and installed from Xcode
+  (see [iPhone and iPad](#iphone-and-ipad)).
 
 Every push to `main` also creates downloadable GitHub Actions artifacts for
 Windows x64 and a universal macOS build that supports both Intel and Apple
@@ -253,6 +263,51 @@ To run syntax checks and the automated tests:
 ```bash
 npm run check
 ```
+
+## iPhone and iPad
+
+The same web app wrapped with [Capacitor](https://capacitorjs.com) (the
+Xcode project is in `ios/`). On a phone it gets a tab bar (Day, Week, Month,
+Habits, More) and the day splits into List and Hours; on an iPad it keeps
+the computer layout. A small native side (`ios/App/App/Lowstate*.swift`)
+gives the page what the desktop's main process gives it:
+
+- **Data:** mirrored into `Application Support/Lowstate Data/lowstate-data.json`
+  (the desktop's format), which refills the page if iOS clears its storage
+- **Sync:** Google Drive with an iOS OAuth client (PKCE; the sign-in stays
+  in the keychain), running the desktop's engine (`sync-core.js`)
+- **Reminders:** local notifications for the next seven days, redone after
+  every change and whenever the app is opened or left
+- **Calendars:** feeds fetched natively; the list, its links and the sync
+  password in the keychain; sealing compatible with the desktop (`seal.js`)
+- **Backups:** saved through the share sheet ("Save to Files", AirDrop…)
+
+To build it you need Xcode with the iOS platform installed, and your Apple
+ID in Xcode → Settings → Accounts:
+
+```bash
+npm install
+npm run ios:run      # builds the page into www/ and runs on a simulator or device
+npm run ios:open     # or open the project in Xcode
+```
+
+For Google sign-in, create an **iOS** OAuth client in the same Google Cloud
+project as the desktop client (bundle ID `com.giupessota.lowstate`) and put
+its ID in `google-ios-client.json` at the project root (git-ignored):
+
+```json
+{ "clientId": "1234567890-abc….apps.googleusercontent.com" }
+```
+
+Drive's app folder belongs to the Cloud project, so the iPhone/iPad sees the
+same files as the computers. Without this file the app works but can't sync.
+
+To install on a device: choose your team under Signing & Capabilities,
+enable Developer Mode on the device (Settings → Privacy & Security), run it
+from Xcode, then trust your developer certificate on the device (Settings →
+General → VPN & Device Management). With a free Apple account the install
+stops opening after 7 days and has to be run again from Xcode; the data
+stays on the device and in Drive.
 
 ## Keyboard shortcuts
 
