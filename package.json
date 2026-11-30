@@ -2,7 +2,7 @@
   "name": "lowstate-desktop",
   "version": "2.7.4",
   "private": true,
-  "description": "Lowstate — lower your mental entropy. A calm weekly planner for Windows and macOS.",
+  "description": "Lowstate \u2014 lower your mental entropy. A calm weekly planner for Windows and macOS.",
   "author": "Giuliana Pessota",
   "main": "main.cjs",
   "scripts": {
@@ -10,12 +10,19 @@
     "byteco": "node scripts/byteco-server.cjs",
     "gadget:update": "node scripts/byteco-ota.cjs",
     "test": "node --test",
-    "check": "node --check app.js && node --check core.js && node --check planner.js && node --check storage.js && node --check desktop-storage.cjs && node --check desktop-lifecycle.cjs && node --check desktop-calendars.cjs && node --check desktop-sync.cjs && node --check desktop-google.cjs && node --check i18n.js && node --check main.cjs && node --check preload.cjs && node --test",
+    "check": "node --check app.js && node --check core.js && node --check planner.js && node --check storage.js && node --check desktop-storage.cjs && node --check desktop-lifecycle.cjs && node --check calendar-core.js && node --check seal.js && node --check ios-calendars.js && node --check desktop-calendars.cjs && node --check sync-core.js && node --check ios-sync.js && node --check desktop-sync.cjs && node --check desktop-google.cjs && node --check i18n.js && node --check main.cjs && node --check preload.cjs && node --test",
     "dist:mac": "electron-builder --mac --publish=never",
     "dist:win": "electron-builder --win --publish=never",
-    "dist:mac:local": "electron-builder --mac dir --arm64 --publish=never -c.mac.identity=\"Lowstate Local Signing\""
+    "dist:mac:local": "electron-builder --mac dir --arm64 --publish=never -c.mac.identity=\"Lowstate Local Signing\"",
+    "build:www": "node scripts/build-www.cjs",
+    "ios:sync": "node scripts/build-www.cjs && cap sync ios",
+    "ios:open": "cap open ios",
+    "ios:run": "node scripts/build-www.cjs && cap run ios"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
     "electron": "^37.10.3",
     "electron-builder": "^26.0.12"
   },
@@ -27,7 +34,9 @@
       "preload.cjs",
       "desktop-storage.cjs",
       "desktop-lifecycle.cjs",
+      "calendar-core.js",
       "desktop-calendars.cjs",
+      "sync-core.js",
       "desktop-sync.cjs",
       "desktop-google.cjs",
       "google-client.json",
@@ -37,6 +46,7 @@
       "i18n.js",
       "core.js",
       "planner.js",
+      "ios-sync.js",
       "app.js",
       "manifest.webmanifest",
       "sw.js",
@@ -53,7 +63,7 @@
       "entitlements": "desktop/entitlements.mac.plist",
       "entitlementsInherit": "desktop/entitlements.mac.plist",
       "extendInfo": {
-        "NSAppleEventsUsageDescription": "Lowstate adds your shopping list to Reminders when you ask it to. / O Lowstate coloca sua lista de compras no Lembretes quando você pede."
+        "NSAppleEventsUsageDescription": "Lowstate adds your shopping list to Reminders when you ask it to. / O Lowstate coloca sua lista de compras no Lembretes quando voc\u00ea pede."
       }
     },
     "win": {

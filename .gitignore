@@ -3,6 +3,9 @@ dist/
 *.log
 .DS_Store
 google-client.json
+www/
+build/
+google-ios-client.json
 gadget/.pio/
 gadget/include/secrets.h
 

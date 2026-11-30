@@ -1,4 +1,4 @@
-const CACHE = "lowstate-v5";
+const CACHE = "lowstate-v6";
 const ASSETS = [
   "./",
   "./index.html",
@@ -7,6 +7,8 @@ const ASSETS = [
   "./i18n.js",
   "./core.js",
   "./planner.js",
+  "./sync-core.js",
+  "./ios-sync.js",
   "./app.js",
   "./manifest.webmanifest",
   "./assets/icon.svg",
