@@ -777,7 +777,80 @@
       "aria-pressed": String(current === mood),
       title: `${t(`mood-${mood}`)} — ${t(`moodHint-${mood}`)}`,
     }, moodEl(mood), h("span", { text: t(`mood-${mood}`) }))));
+    renderQuickMood(current);
   }
+
+  // ---------- water and mood as shortcuts ----------
+  // The day list shows two small buttons instead of the full modules: one
+  // opens the module in a sheet, "+" adds a glass right away. Hidden modules
+  // (Settings → Day page) hide their shortcut too.
+  const quick = {
+    water: document.getElementById("quickWater"),
+    waterIcon: document.getElementById("quickWaterIcon"),
+    waterText: document.getElementById("quickWaterText"),
+    add: document.getElementById("quickWaterAdd"),
+    mood: document.getElementById("quickMood"),
+    moodFace: document.getElementById("quickMoodFace"),
+    moodText: document.getElementById("quickMoodText"),
+    sheet: document.getElementById("quickSheet"),
+    title: document.getElementById("quickTitle"),
+    body: document.getElementById("quickBody"),
+    open: null,
+  };
+
+  function renderQuickWater(count, target, bottle) {
+    const icon = glassEl(bottle);
+    quick.waterIcon.replaceChildren(icon);
+    quick.water.classList.toggle("has-water", count > 0);
+    quick.water.classList.toggle("is-met", count >= target);
+    quick.waterText.textContent = `${count}/${target}`;
+    quick.add.setAttribute("aria-label", t("quickAddGlass"));
+    quick.add.title = t("quickAddGlass");
+  }
+
+  function renderQuickMood(mood) {
+    const face = mood ? moodEl(mood) : moodEl("okay");
+    quick.moodFace.replaceChildren(...(face ? [face] : []));
+    quick.mood.classList.toggle("is-empty", !mood);
+    quick.moodText.textContent = mood ? t(`mood-${mood}`) : t("quickMood");
+  }
+
+  function renderQuickVisibility() {
+    const modules = state.settings.dayModules;
+    quick.water.parentElement.hidden = modules.water === "hidden";
+    quick.mood.hidden = modules.mood === "hidden";
+  }
+
+  function openQuick(id) {
+    const el = moduleEl(id);
+    if (!el || quick.open) return;
+    const marker = document.createComment("quick");
+    el.before(marker);
+    el.classList.remove("is-collapsed");
+    quick.open = { el, marker };
+    quick.title.textContent = t(id === "water" ? "water" : "dayMood");
+    quick.body.replaceChildren(el);
+    quick.sheet.showModal();
+  }
+
+  quick.sheet.addEventListener("close", () => {
+    if (!quick.open) return;
+    quick.open.marker.replaceWith(quick.open.el);
+    quick.open = null;
+    applyDayModules();
+  });
+  document.getElementById("quickDone").addEventListener("click", () => quick.sheet.close());
+  quick.sheet.addEventListener("click", (event) => {
+    if (tappedOutside(quick.sheet, event)) quick.sheet.close();
+  });
+  quick.water.addEventListener("click", () => openQuick("water"));
+  quick.mood.addEventListener("click", () => openQuick("mood"));
+  quick.add.addEventListener("click", () => {
+    const iso = anchorISO();
+    state.water = Planner.setWater(state.water, iso, (state.water[iso] || 0) + 1);
+    persistWater();
+    renderWater(iso);
+  });
 
   // A glass (or bottle) outline with the water level inside, on an 18×22 grid.
   function glassEl(bottle) {
@@ -821,6 +894,7 @@
       ? [h("span", { class: "water-met", text: over > 0 ? `✓ ${t("waterGoalMet")} · +${Planner.formatVolume(over, I18n.language)}` : `✓ ${t("waterGoalMet")}` })]
       : []));
     els.waterSum.classList.toggle("is-done", count >= target);
+    renderQuickWater(count, target, bottle);
   }
 
   function weekDays() {
@@ -1246,6 +1320,7 @@
       el.classList.toggle("is-off", modules[id] === "hidden");
       el.querySelector("[data-module-toggle]")?.setAttribute("aria-expanded", String(modules[id] === "open"));
     });
+    renderQuickVisibility();
     const hidden = Planner.DAY_MODULES.filter((id) => modules[id] === "hidden");
     els.modulesHidden.hidden = hidden.length === 0;
     els.modulesHidden.replaceChildren(...(hidden.length ? [

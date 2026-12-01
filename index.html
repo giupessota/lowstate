@@ -189,6 +189,21 @@
                 <dt data-i18n="toSchedule">To schedule</dt><dd data-i18n="explainInbox"></dd>
               </dl>
               <p class="closed-line" id="closedLine" hidden></p>
+              <!-- Water and mood as shortcuts: a tap opens them, "+" adds a glass. -->
+              <div class="day-quick" id="dayQuick">
+                <span class="quick-pair">
+                  <button type="button" class="quick-chip quick-water" id="quickWater" data-quick="water">
+                    <span class="quick-icon" id="quickWaterIcon" aria-hidden="true"></span>
+                    <span class="quick-label" data-i18n="water">Water</span>
+                    <span class="quick-value" id="quickWaterText"></span>
+                  </button>
+                  <button type="button" class="quick-add" id="quickWaterAdd">+</button>
+                </span>
+                <button type="button" class="quick-chip quick-mood" id="quickMood" data-quick="mood">
+                  <span class="quick-icon" id="quickMoodFace" aria-hidden="true"></span>
+                  <span class="quick-value" id="quickMoodText"></span>
+                </button>
+              </div>
               <section class="load" id="loadMeter" data-module="load" data-i18n-aria="load"></section>
               <form class="day-capture" id="dayCaptureForm">
                 <span class="day-capture-mark" aria-hidden="true">✎</span>
@@ -400,6 +415,17 @@
     </nav>
     </div>
 
+    <dialog class="sheet quick-sheet" id="quickSheet" aria-labelledby="quickTitle">
+      <div class="sheet-body">
+        <header class="sheet-head">
+          <h2 class="quick-title" id="quickTitle"></h2>
+          <span class="spacer"></span>
+          <button type="button" class="btn primary" id="quickDone" data-i18n="quickDone">Done</button>
+        </header>
+        <div class="quick-body" id="quickBody"></div>
+      </div>
+    </dialog>
+
     <dialog class="sheet" id="itemDialog" aria-labelledby="itemTitle">
       <form class="sheet-body" id="itemForm" method="dialog">
         <header class="sheet-head">
@@ -452,7 +478,6 @@
           <div class="seg focus-seg" id="itemFocus" role="group" data-i18n-aria="focusLabel">
             <button type="button" data-focus="must" data-i18n="focusMustShort">MUST DO</button>
             <button type="button" data-focus="could" data-i18n="focusCouldShort">COULD DO</button>
-            <button type="button" data-focus="later" data-i18n="focusLaterShort">NOT TODAY</button>
           </div>
         </div>
 

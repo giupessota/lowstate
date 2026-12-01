@@ -74,7 +74,9 @@
   }
 
   // How a dated item is weighed on its day: must do, could do, not today.
-  const FOCUS = ["must", "could", "later"];
+  // "Not today" (later) was retired in 3.0: those tasks are "Could do".
+  const FOCUS = ["must", "could"];
+  const focusOf = (value) => (value === "later" ? "could" : value);
 
   function normalizeItem(raw, now = Date.now()) {
     const item = raw && typeof raw === "object" ? raw : {};
@@ -93,7 +95,7 @@
       done,
       doneAt: done && Number.isFinite(item.doneAt) ? item.doneAt : null,
       priority: item.priority === "urgent" ? "urgent" : "normal",
-      focus: FOCUS.includes(item.focus) ? item.focus : item.priority === "urgent" ? "must" : "could",
+      focus: FOCUS.includes(focusOf(item.focus)) ? focusOf(item.focus) : item.priority === "urgent" ? "must" : "could",
       category: typeof item.category === "string" && item.category ? item.category : null,
       // More categories (hashtags) besides the main one, which sets the color.
       tags: [...new Set((Array.isArray(item.tags) ? item.tags : [])
@@ -288,7 +290,7 @@
   // script, e.g. when asking Claude to "put this in Lowstate". Each
   // operation is applied once, like something typed in the app.
   const INBOX_TYPES = ["task", "note", "shopping", "dump"];
-  const INBOX_FOCUS = ["must", "could", "later"];
+  const INBOX_FOCUS = ["must", "could"];
 
   function normalizeInboxOps(ops) {
     return (Array.isArray(ops) ? ops : [])
@@ -299,7 +301,7 @@
         type: op.type,
         text: op.text.trim().slice(0, op.type === "note" ? 2000 : 500),
         date: parseISODate(op.date) ? op.date : null,
-        focus: op.type === "task" && INBOX_FOCUS.includes(op.focus) ? op.focus : null,
+        focus: op.type === "task" && INBOX_FOCUS.includes(focusOf(op.focus)) ? focusOf(op.focus) : null,
       }));
   }
 

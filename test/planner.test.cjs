@@ -201,7 +201,7 @@ test("mental load estimate grows with must-dos, busy hours, overdue and heavy da
   const busy = [
     item({ focus: "must" }), item({ focus: "must" }), item({ focus: "must", priority: "urgent" }),
     item({ start: "09:00", duration: 120 }), item({ start: "14:00", duration: 120 }),
-    item({ focus: "later" }), item({ focus: "must", done: true }),
+    item({ focus: "must", done: true }),
     P.normalizeItem({ title: "old", date: "2026-10-19" }),
   ];
   const load = P.mentalLoad(busy, day, { todayISO: day, moods: { "2026-10-20": "stressed" } });
@@ -614,7 +614,6 @@ test("reminders cover timed tasks, habits and meetings today and tomorrow", () =
   const items = [
     P.normalizeItem({ id: "a", title: "Dentista", date: "2026-10-21", start: "14:30" }),
     P.normalizeItem({ id: "b", title: "Feita", date: "2026-10-21", start: "15:00", done: true }),
-    P.normalizeItem({ id: "c", title: "Depois", date: "2026-10-21", start: "16:00", focus: "later" }),
     P.normalizeItem({ id: "d", title: "Amanhã", date: "2026-10-22", start: "08:00" }),
     P.normalizeItem({ id: "e", title: "Sem hora", date: "2026-10-21" }),
     P.normalizeItem({ id: "f", title: "Longe", date: "2026-10-25", start: "08:00" }),
@@ -729,7 +728,8 @@ test("perceived load can be set and cleared; postpone picks the last plain could
 test("focus groups: urgent items start as must, moves can change group", () => {
   assert.equal(P.normalizeItem({ title: "a" }).focus, "could");
   assert.equal(P.normalizeItem({ title: "b", priority: "urgent" }).focus, "must");
-  assert.equal(P.normalizeItem({ title: "c", focus: "later" }).focus, "later");
+  // "Not today" was retired: those tasks become "Could do".
+  assert.equal(P.normalizeItem({ title: "c", focus: "later" }).focus, "could");
   assert.equal(P.normalizeItem({ title: "d", focus: "nope" }).focus, "could");
   const items = [P.normalizeItem({ id: "x", title: "x", date: "2026-10-21" })];
   assert.equal(P.moveItem(items, "x", { date: "2026-10-21", focus: "must" })[0].focus, "must");

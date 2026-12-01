@@ -2987,3 +2987,61 @@ html.tablet .dump-form textarea { font-size: 17px; line-height: 1.6; }
   .stage:has(#dumpView:not([hidden])) .range, .stage:has(#shoppingView:not([hidden])) .range { visibility: hidden; }
 }
 html.tablet [data-i18n="dumpShortcut"] { display: none; }
+
+/* ===== Water and mood as shortcuts ===== */
+/* The full modules live in a sheet now; the day list keeps two buttons. */
+.page-right > [data-module="water"], .page-right > [data-module="mood"] { display: none; }
+.day-quick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-3) 0 0; }
+.day-quick + .load { margin-top: var(--space-3); }
+.quick-pair { display: inline-flex; align-items: center; gap: 4px; }
+.quick-pair[hidden] { display: none; }
+.quick-chip, .quick-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  transition: border-color .15s, background .15s;
+}
+.quick-chip:hover, .quick-add:hover { border-color: color-mix(in srgb, var(--ink) 22%, transparent); }
+.quick-add { justify-content: center; width: 34px; padding: 0; font-size: 18px; line-height: 1; }
+.quick-icon { display: inline-grid; place-items: center; width: 18px; height: 18px; }
+.quick-icon .glass-icon { width: 14px; height: 17px; }
+.quick-icon .mood-face { width: 18px; height: 18px; }
+.quick-water.has-water .glass-water { opacity: .75; transform: none; }
+.quick-water.is-met { border-color: color-mix(in srgb, var(--asagi) 55%, transparent); }
+.quick-label { color: var(--ink-2); }
+.quick-value { font-weight: 600; }
+.quick-mood.is-empty .quick-icon { opacity: .45; filter: grayscale(1); }
+.quick-mood.is-empty .quick-value { color: var(--ink-2); font-weight: 500; }
+
+.quick-sheet { width: min(520px, calc(100vw - 32px)); }
+.quick-sheet .sheet-head { align-items: center; }
+.quick-title { margin: 0; font-size: 18px; font-weight: 600; }
+.quick-body [data-module] { display: block; margin: 0; }
+.quick-body .module-hide, .quick-body .module-toggle, .quick-body .module-sum { display: none; }
+.quick-body .section-title { display: flex; justify-content: center; margin: 0; }
+.quick-body .water-row { flex-wrap: wrap; justify-content: center; gap: 6px; padding: var(--space-3) 0; }
+.quick-body .mood-picker { flex-wrap: wrap; justify-content: center; gap: 6px; padding: var(--space-3) 0 var(--space-2); }
+.quick-body .mood-reason { width: 100%; margin-top: var(--space-2); }
+.quick-body .water-sum, .quick-body .module-sum { display: block; margin: 0 0 var(--space-2); color: var(--ink-2); text-align: center; }
+
+html.tablet .quick-chip, html.tablet .quick-add { min-height: 44px; font-size: 15px; }
+html.tablet .quick-chip { padding: 0 16px; }
+html.tablet .quick-add { width: 44px; font-size: 22px; }
+html.tablet .quick-icon { width: 22px; height: 22px; }
+html.tablet .quick-icon .glass-icon { width: 17px; height: 21px; }
+html.tablet .quick-icon .mood-face { width: 22px; height: 22px; }
+@media (max-width: 640px) {
+  .quick-chip, .quick-add { min-height: 40px; font-size: 14px; }
+  .quick-add { width: 40px; }
+}
+.quick-sheet { width: min(580px, calc(100vw - 32px)); }
+.quick-body .mood-picker { flex-wrap: nowrap; }
+.quick-body .mood-btn { min-width: 0; flex: 1; }
