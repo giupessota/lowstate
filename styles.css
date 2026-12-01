@@ -2910,3 +2910,80 @@ html.tablet .brand-mark { display: block; width: 22px; height: auto; }
 html.tablet .brand-text strong { font-size: 13.5px; }
 html.tablet .brand-logo { height: 10px; }
 html.tablet .brand-text .brand-by { flex-direction: column; gap: 2px; }
+
+/* ===== Page polish (second pass) ===== */
+/* One title per screen. The top bar names the week, month or habits; their
+   pages don't repeat it. On the day, the page's big date is the title. */
+@media (min-width: 641px) {
+  .page-head:has(.month-mark) { display: none; }
+  .stage:has(#dayView:not([hidden])) .range { visibility: hidden; }
+}
+
+/* Day header: the date, and one quiet line of context. */
+.day-moon { gap: 0; font-size: 0; }
+.day-moon .moon { width: 16px; height: 16px; opacity: .8; }
+.day-side { flex-direction: row; align-items: center; gap: 10px; }
+.year-mark { color: var(--muted); font: var(--text-caption); letter-spacing: 0; text-transform: none; }
+.focus-help-btn { border-color: transparent; color: var(--muted); }
+.focus-help-btn:hover { color: var(--ink); background: var(--hover); }
+.range-mark { color: var(--muted); font: var(--text-caption); letter-spacing: .02em; }
+
+/* Mental load: a compact card; the explanation stays one tap away. */
+.load-source { display: none; }
+.load-text { margin-top: 6px; color: var(--ink-2); font-size: 13px; }
+html.tablet .load { padding: 12px 16px; }
+html.tablet .load-ticks { margin: 10px 0 4px; }
+html.tablet .load-tick { height: 18px; border-radius: 6px; }
+html.tablet .load-score { font-size: 26px; }
+
+/* Writing something down looks like a field. */
+.day-capture {
+  margin-top: var(--space-4);
+  padding: 2px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.day-capture:hover { border-color: color-mix(in srgb, var(--ink) 18%, transparent); }
+.day-capture:focus-within { border-color: var(--lime); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 18%, transparent); }
+.day-capture-mark { color: var(--muted); }
+html.tablet .day-capture { padding: 4px 14px; }
+
+/* Empty states: centered, calm, never a stray line in a big empty panel. */
+.dump-empty, .shop-empty, #shopAgainEmpty {
+  margin: var(--space-6) auto;
+  max-width: 320px;
+  padding: var(--space-5) var(--space-4);
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius-lg);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+.focus-hint { color: var(--muted); }
+
+/* Week: the days get the room, goals and notes a side column. */
+@media (min-width: 641px) {
+  .week-view .spread { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) 30px; }
+  html.tablet .week-view .spread { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+}
+
+/* Shopping and brain dump on the tablet: rows a finger can hit. */
+html.tablet .shop-item { min-height: 52px; gap: 14px; padding: 4px 4px; }
+html.tablet .shop-name { font-size: 16px; }
+html.tablet .shop-qty { font-size: 13px; }
+html.tablet .shop-section { min-height: 32px; padding: 0 10px; font-size: 12px; opacity: 1; }
+html.tablet .shop-item .module-hide { opacity: 1; }
+html.tablet .shop-again .chip, html.tablet .shop-again button { min-height: 40px; padding: 0 14px; font-size: 14px; }
+html.tablet .dump-note { grid-template-columns: 64px 1fr; padding: 12px 2px; }
+html.tablet .dump-text { font-size: 16px; }
+html.tablet .dump-actions { gap: 8px; margin-top: 8px; }
+html.tablet .dump-actions button { min-height: 36px; padding: 0 12px; font-size: 13px; }
+html.tablet .dump-form textarea { font-size: 17px; line-height: 1.6; }
+/* Brain dump and shopping: their page already names them, so the top bar
+   doesn't; keyboard shortcuts aren't shown on a tablet. */
+@media (min-width: 641px) {
+  .stage:has(#dumpView:not([hidden])) .range, .stage:has(#shoppingView:not([hidden])) .range { visibility: hidden; }
+}
+html.tablet [data-i18n="dumpShortcut"] { display: none; }
