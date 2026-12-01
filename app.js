@@ -790,6 +790,9 @@
     waterText: document.getElementById("quickWaterText"),
     add: document.getElementById("quickWaterAdd"),
     mood: document.getElementById("quickMood"),
+    load: document.getElementById("quickLoad"),
+    loadFill: document.getElementById("quickLoadFill"),
+    loadText: document.getElementById("quickLoadText"),
     moodFace: document.getElementById("quickMoodFace"),
     moodText: document.getElementById("quickMoodText"),
     sheet: document.getElementById("quickSheet"),
@@ -819,6 +822,7 @@
     const modules = state.settings.dayModules;
     quick.water.parentElement.hidden = modules.water === "hidden";
     quick.mood.hidden = modules.mood === "hidden";
+    quick.load.hidden = modules.load === "hidden";
   }
 
   function openQuick(id) {
@@ -828,7 +832,7 @@
     el.before(marker);
     el.classList.remove("is-collapsed");
     quick.open = { el, marker };
-    quick.title.textContent = t(id === "water" ? "water" : "dayMood");
+    quick.title.textContent = t({ water: "water", mood: "dayMood", load: "load" }[id]);
     quick.body.replaceChildren(el);
     quick.sheet.showModal();
   }
@@ -845,6 +849,7 @@
   });
   quick.water.addEventListener("click", () => openQuick("water"));
   quick.mood.addEventListener("click", () => openQuick("mood"));
+  quick.load.addEventListener("click", () => openQuick("load"));
   quick.add.addEventListener("click", () => {
     const iso = anchorISO();
     state.water = Planner.setWater(state.water, iso, (state.water[iso] || 0) + 1);
@@ -1425,6 +1430,13 @@
         t(`loadText-${level}`),
         candidate ? h("button", { type: "button", class: "load-action", "data-postpone": candidate.id, text: t("loadPostpone", { title: candidate.title }) }) : null) : null,
     ].filter(Boolean));
+    renderQuickLoad(score, level);
+  }
+
+  function renderQuickLoad(score, level) {
+    quick.load.dataset.level = level;
+    quick.loadFill.style.width = `${score * 10}%`;
+    quick.loadText.textContent = `${score}/10 · ${t(`load-${level}`)}`;
   }
 
   const FOCUS_LABELS = { must: "focusMust", could: "focusCould", later: "focusLater" };

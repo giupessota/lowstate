@@ -3045,3 +3045,22 @@ html.tablet .quick-icon .mood-face { width: 22px; height: 22px; }
 .quick-sheet { width: min(580px, calc(100vw - 32px)); }
 .quick-body .mood-picker { flex-wrap: nowrap; }
 .quick-body .mood-btn { min-width: 0; flex: 1; }
+
+/* Mental load as a shortcut too: a thin meter, the score and the level. */
+.page-right > [data-module="load"] { display: none; }
+.quick-load { --level: var(--lime); }
+.quick-load[data-level="moderate"] { --level: var(--yamabuki); }
+.quick-load[data-level="heavy"] { --level: color-mix(in srgb, var(--vermilion) 55%, var(--yamabuki)); }
+.quick-load[data-level="veryHeavy"] { --level: var(--vermilion); }
+.quick-meter { position: relative; width: 36px; height: 6px; overflow: hidden; border-radius: 99px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.quick-meter span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--level); }
+.quick-load .quick-value { color: var(--level); }
+:root[data-theme="light"] .quick-load .quick-value { color: color-mix(in srgb, var(--level) 70%, var(--ink)); }
+html.tablet .quick-meter { width: 44px; height: 8px; }
+.quick-body .load { padding: 0; background: none; }
+.quick-body .load-head .module-toggle { display: none; }
+.quick-body .load-ticks { margin: var(--space-3) 0; }
+.quick-body .load-tick { height: 28px; border-radius: 8px; }
+.quick-body .load-text { font-size: 14px; }
+.quick-body .load-source { display: block; margin-top: var(--space-2); color: var(--muted); font-size: 12.5px; }
+html.tablet .quick-body .load-tick { height: 36px; border-radius: 10px; }

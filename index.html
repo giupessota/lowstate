@@ -191,6 +191,11 @@
               <p class="closed-line" id="closedLine" hidden></p>
               <!-- Water and mood as shortcuts: a tap opens them, "+" adds a glass. -->
               <div class="day-quick" id="dayQuick">
+                <button type="button" class="quick-chip quick-load" id="quickLoad" data-quick="load">
+                  <span class="quick-meter" aria-hidden="true"><span id="quickLoadFill"></span></span>
+                  <span class="quick-label" data-i18n="load">Mental load</span>
+                  <span class="quick-value" id="quickLoadText"></span>
+                </button>
                 <span class="quick-pair">
                   <button type="button" class="quick-chip quick-water" id="quickWater" data-quick="water">
                     <span class="quick-icon" id="quickWaterIcon" aria-hidden="true"></span>
