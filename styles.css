@@ -3064,3 +3064,11 @@ html.tablet .quick-meter { width: 44px; height: 8px; }
 .quick-body .load-text { font-size: 14px; }
 .quick-body .load-source { display: block; margin-top: var(--space-2); color: var(--muted); font-size: 12.5px; }
 html.tablet .quick-body .load-tick { height: 36px; border-radius: 10px; }
+
+/* The capture field sits evenly between the shortcuts and the tasks: its
+   preview line takes no room until there is something to preview. */
+.capture-preview:empty { display: none; }
+.day-capture + .capture-preview:not(:empty) { margin-top: 6px; }
+.day-view .day-tasks { margin-top: var(--space-3); }
+.day-view .day-tasks > .focus-group:first-child .focus-head { margin-top: 0; }
+.day-capture-mark { display: grid; place-items: center; line-height: 1; }
