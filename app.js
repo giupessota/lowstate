@@ -147,12 +147,12 @@
     snipList: $("snipList"),
     snipEmpty: $("snipEmpty"),
     snipEditTitle: $("snipEditTitle"),
-    snipSaved: $("snipSaved"),
+    snipEditor: $("snipEditor"),
+    snipCancel: $("snipCancel"),
     snipForm: $("snipForm"),
     snipName: $("snipName"),
     snipCode: $("snipCode"),
     snipDelete: $("snipDelete"),
-    snipCopy: $("snipCopy"),
     dumpCount: $("dumpCount"),
     dumpForm: $("dumpForm"),
     dumpInput: $("dumpInput"),
@@ -941,18 +941,20 @@
   const holidayFor = (iso) => Planner.holidayName(iso, I18n.language, state.settings.holidays);
 
   // ---------- snippets ----------
-  // Code and commands kept to copy again. The list is on the left (click a
-  // name to copy); the one being edited is on the right, saved as it is
-  // typed.
-  let snipEditing = null;      // id of the snippet on the right page, or null for a new one
-  let snipSaveTimer = 0;
+  // Code and commands kept to copy again. The list fills the page; the
+  // editor opens beside it only for a new snippet or one clicked to edit,
+  // and nothing changes until Save.
+  let snipEditing = null;      // null: editor closed · "new" · a snippet's id
   let snipCopiedId = null;     // shows "Copied" on that row for a moment
   let snipCopiedTimer = 0;
   const snippetById = (id) => state.snippets.find((entry) => entry.id === id) || null;
 
   function renderSnippets() {
+    if (snipEditing && snipEditing !== "new" && !snippetById(snipEditing)) snipEditing = null;
     const query = els.snipSearch.value;
     const list = Planner.listSnippets(state.snippets, query);
+    els.snippetsView.classList.toggle("is-editing", Boolean(snipEditing));
+    els.snipEditor.hidden = !snipEditing;
     els.snipEmpty.hidden = list.length > 0;
     els.snipFindHint.hidden = !query.trim() || !list.length;
     els.snipEmpty.textContent = state.snippets.length ? t("snipNone", { q: query.trim() }) : t("snipEmpty");
@@ -960,7 +962,7 @@
       const lines = entry.code.split("\n").filter((line) => line.trim());
       const copied = snipCopiedId === entry.id;
       return h("li", { class: `snip-item${entry.id === snipEditing ? " is-open" : ""}${index === 0 && query.trim() ? " is-first" : ""}`, "data-snip": entry.id },
-        h("button", { type: "button", class: "snip-open", "data-snip-open": entry.id },
+        h("button", { type: "button", class: "snip-open", "data-snip-open": entry.id, title: t("snipEdit") },
           h("span", { class: "snip-label", text: Planner.snippetName(entry) || t("snipUntitled") }),
           entry.title && lines.length ? h("code", { class: "snip-peek", text: lines.slice(0, 2).join("\n") }) : null),
         h("button", {
@@ -969,62 +971,60 @@
           text: copied ? `✓ ${t("snipCopiedShort")}` : t("snipCopyShort"),
         }));
     }));
-    fillSnipEditor();
   }
 
-  // The right page shows the snippet being edited; it is only rewritten
-  // when another snippet is opened, never under the cursor.
-  function fillSnipEditor(force = false) {
-    const entry = snipEditing ? snippetById(snipEditing) : null;
-    if (snipEditing && !entry) snipEditing = null;
+  // What the editor holds differs from what is saved.
+  function snipDirty() {
+    if (!snipEditing) return false;
+    const entry = snipEditing === "new" ? { title: "", code: "" } : snippetById(snipEditing);
+    return els.snipName.value.trim() !== (entry?.title || "") || els.snipCode.value !== (entry?.code || "");
+  }
+
+  // Leaving unsaved changes behind asks first.
+  const snipMayLeave = () => !snipDirty() || window.confirm(t("snipDiscard"));
+
+  function openSnipEditor(id) {
+    if (snipEditing && snipEditing !== id && !snipMayLeave()) return false;
+    const entry = id === "new" ? null : snippetById(id);
+    snipEditing = entry ? entry.id : "new";
     els.snipEditTitle.textContent = t(entry ? "snipEditing" : "snipNewTitle");
     els.snipDelete.hidden = !entry;
-    if (!force) return;
     els.snipName.value = entry?.title || "";
     els.snipCode.value = entry?.code || "";
-    els.snipSaved.textContent = "";
-  }
-
-  function openSnippet(id, { focus = false } = {}) {
-    saveSnippetNow();
-    snipEditing = snippetById(id) ? id : null;
     if (state.view !== "snippets") setView("snippets");
     else renderSnippets();
-    fillSnipEditor(true);
-    if (focus) els.snipCode.focus();
+    (entry ? els.snipCode : els.snipName).focus();
+    return true;
+  }
+
+  function closeSnipEditor() {
+    snipEditing = null;
+    renderSnippets();
+  }
+
+  // Search results and ⌘K open a snippet in the editor.
+  function openSnippet(id) {
+    if (!openSnipEditor(id)) return;
     flash(els.snipList.querySelector(`[data-snip="${CSS.escape(id)}"]`));
   }
 
-  function newSnippet() {
-    saveSnippetNow();
-    snipEditing = null;
-    renderSnippets();
-    fillSnipEditor(true);
-    els.snipName.focus();
-  }
-
-  function saveSnippetNow() {
-    if (!snipSaveTimer) return;
-    clearTimeout(snipSaveTimer);
-    snipSaveTimer = 0;
-    const { snippets, id } = Planner.saveSnippet(state.snippets, { id: snipEditing, title: els.snipName.value, code: els.snipCode.value });
-    if (snippets !== state.snippets && JSON.stringify(snippets) !== JSON.stringify(state.snippets)) {
-      state.snippets = snippets;
-      persistSnippets();
-      els.snipSaved.textContent = t("snipSaved");
+  function saveSnipEditor() {
+    if (!snipEditing) return;
+    const { snippets, id } = Planner.saveSnippet(state.snippets, {
+      id: snipEditing === "new" ? null : snipEditing, title: els.snipName.value, code: els.snipCode.value,
+    });
+    if (!id) {
+      toast(t("snipNothing"));
+      els.snipCode.focus();
+      return;
     }
-    if (id) snipEditing = id;
-    renderSnippets();
+    const entry = snippets.find((candidate) => candidate.id === id);
+    state.snippets = snippets;
+    persistSnippets();
+    closeSnipEditor();
     renderSidebar();
-  }
-
-  function scheduleSnippetSave() {
-    els.snipSaved.textContent = "";
-    clearTimeout(snipSaveTimer);
-    snipSaveTimer = setTimeout(() => {
-      snipSaveTimer = -1;
-      saveSnippetNow();
-    }, 500);
+    toast(t("snipSavedToast", { name: Planner.snippetName(entry) }));
+    flash(els.snipList.querySelector(`[data-snip="${CSS.escape(id)}"]`));
   }
 
   async function copySnippet(id) {
@@ -1049,7 +1049,7 @@
     if (state.view === "snippets") renderSnippets();
   }
 
-  els.snipNew.addEventListener("click", newSnippet);
+  els.snipNew.addEventListener("click", () => openSnipEditor("new"));
   els.snipSearch.addEventListener("input", renderSnippets);
   els.snipSearch.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
@@ -1067,21 +1067,28 @@
     const copy = event.target.closest("[data-snip-copy]");
     const open = event.target.closest("[data-snip-open]");
     if (copy) copySnippet(copy.dataset.snipCopy);
-    else if (open) openSnippet(open.dataset.snipOpen);
+    else if (open) openSnipEditor(open.dataset.snipOpen);
   });
-  els.snipName.addEventListener("input", scheduleSnippetSave);
-  els.snipCode.addEventListener("input", scheduleSnippetSave);
-  [els.snipName, els.snipCode].forEach((field) => field.addEventListener("blur", saveSnippetNow));
-  els.snipForm.addEventListener("submit", (event) => event.preventDefault());
+  els.snipForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    saveSnipEditor();
+  });
+  els.snipCancel.addEventListener("click", () => {
+    if (snipMayLeave()) closeSnipEditor();
+  });
   els.snipForm.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
-      saveSnippetNow();
-      if (snipEditing) copySnippet(snipEditing);
+      saveSnipEditor();
       return;
     }
-    // Tab indents in the code (Shift+Tab takes one level back); Esc leaves
-    // the field, so Tab still moves on from there.
+    if (event.key === "Escape" && !snipDirty()) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeSnipEditor();
+      return;
+    }
+    // Tab indents in the code (Shift+Tab takes one level back).
     if (event.target !== els.snipCode || event.key !== "Tab" || event.metaKey || event.ctrlKey || event.altKey) return;
     event.preventDefault();
     const field = els.snipCode;
@@ -1090,37 +1097,25 @@
     if (event.shiftKey) {
       const block = value.slice(lineStart, end);
       const outdented = block.replace(/^(\t| {1,2})/gm, "");
-      field.setRangeText(outdented, lineStart, end, "select");
-      if (start === end) field.setSelectionRange(Math.max(lineStart, start - (block.length - outdented.length)), Math.max(lineStart, start - (block.length - outdented.length)));
+      field.setRangeText(outdented, lineStart, end, start === end ? "end" : "select");
     } else if (value.slice(start, end).includes("\n")) {
-      const block = value.slice(lineStart, end);
-      field.setRangeText(block.replace(/^/gm, "\t"), lineStart, end, "select");
+      field.setRangeText(value.slice(lineStart, end).replace(/^/gm, "\t"), lineStart, end, "select");
     } else {
       field.setRangeText("\t", start, end, "end");
     }
-    scheduleSnippetSave();
-  });
-  els.snipCopy.addEventListener("click", () => {
-    saveSnippetNow();
-    if (snipEditing) copySnippet(snipEditing);
-    else toast(t("snipNothing"));
   });
   els.snipDelete.addEventListener("click", () => {
     const entry = snippetById(snipEditing);
     if (!entry) return;
-    clearTimeout(snipSaveTimer);
-    snipSaveTimer = 0;
     const before = state.snippets;
     state.snippets = Planner.removeSnippet(state.snippets, entry.id);
     persistSnippets();
-    snipEditing = null;
-    renderSnippets();
-    fillSnipEditor(true);
+    closeSnipEditor();
     renderSidebar();
     toast(t("snipRemoved", { name: Planner.snippetName(entry) }), t("undo"), () => {
       state.snippets = before;
       persistSnippets();
-      openSnippet(entry.id);
+      renderSnippets();
       renderSidebar();
     });
   });
@@ -3482,7 +3477,7 @@
     // what had just arrived. Only typing (or an open dialog) delays the
     // reload, until the field or dialog is left.
     let reloadWhenIdle = false;
-    const busy = () => isTyping(document.activeElement) || Boolean(document.querySelector("dialog[open]"));
+    const busy = () => isTyping(document.activeElement) || Boolean(document.querySelector("dialog[open]")) || snipDirty();
     syncApi.onIncoming((changes, info) => {
       Store.applyIncoming(changes);
       if (syncConnecting || !document.hasFocus() || !busy()) {

@@ -3130,12 +3130,18 @@ html.tablet .quick-body .load-tick { height: 36px; border-radius: 10px; }
 }
 .snip-name::placeholder, .snip-code::placeholder { color: var(--muted); font-style: normal; font-family: var(--sans); }
 .snip-foot { border-top: 0; padding-top: 0; }
-.snip-foot .field-hint { color: var(--muted); font: var(--text-caption); }
+.snip-foot { justify-content: flex-start; }
+.snip-foot .field-hint { margin-right: auto; color: var(--muted); font: var(--text-caption); }
+.snip-foot #snipDelete { padding-left: 0; padding-right: 8px; }
 .snip-foot .btn-row { display: flex; gap: var(--space-2); }
 html.tablet .snip-open { padding: 14px 12px; }
 html.tablet .snip-label { font-size: 16px; }
 html.tablet .snip-copy { height: 40px; min-width: 88px; font-size: 14px; }
 html.tablet .snip-name { min-height: 48px; font-size: 17px; }
 html.tablet .snip-code { font-size: 15px; line-height: 23px; }
-html.tablet .snip-foot { justify-content: flex-end; }
 html.tablet .snip-foot .field-hint { display: none; }
+/* Without the editor the list has the whole spread to itself. */
+.snip-view:not(.is-editing) .snip-spread,
+html.tablet .snip-view:not(.is-editing) .snip-spread { grid-template-columns: minmax(0, 1fr); }
+.snip-view:not(.is-editing) .page-left { border-radius: var(--radius-lg); }
+.snip-view:not(.is-editing) .page-left::after { display: none; }

@@ -11,7 +11,8 @@ const { createSync, folderTransport, suggestFolders } = require("./desktop-sync.
 const {
   GoogleError, readClientFile, pkce, authUrl, waitForCode, exchangeCode, createGoogleAuth, createDriveClient, driveTransport,
 } = require("./desktop-google.cjs");
-const iconPath = path.join(__dirname, "assets", "icon-512.png");
+// Windows draws the window and tray icon edge to edge; macOS's has Apple's margin.
+const iconPath = path.join(__dirname, "assets", process.platform === "win32" ? "icon-win.png" : "icon-512.png");
 
 let window;
 let tray;
