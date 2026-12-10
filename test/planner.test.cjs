@@ -945,3 +945,20 @@ test("search finds snippets by name and by their text", () => {
   assert.equal(byText[0].id, "s1");
   assert.match(byText[0].snippet, /lowstate/);
 });
+
+test("the day page fits its working hours, or 8–20, widened to what is scheduled", () => {
+  assert.deepEqual(P.timelineWindow({}), { from: 480, to: 1200 });
+  assert.deepEqual(P.timelineWindow({ work: { hours: { start: 540, end: 1080 } } }), { from: 540, to: 1080 });
+  // A 07:30 gym and a 21:15 call widen it to whole hours around them.
+  const events = [{ start: 450, end: 510 }, { start: 1275, end: 1305 }];
+  assert.deepEqual(P.timelineWindow({ work: { hours: { start: 540, end: 1080 } }, events }), { from: 420, to: 1320 });
+  // Never outside the timeline itself.
+  assert.deepEqual(P.timelineWindow({ events: [{ start: 120, end: 1500 }], first: 6, last: 24 }), { from: 360, to: 1440 });
+});
+
+test("hour height fills the timeline, within limits", () => {
+  assert.equal(P.fitHourHeight(600, 600), 60);          // 10 hours in 600px
+  assert.equal(P.fitHourHeight(300, 18 * 60), 34);      // never too small to click
+  assert.equal(P.fitHourHeight(2000, 120), 120);        // nor huge on a short day
+  assert.equal(P.fitHourHeight(0, 600), null);          // hidden: keep the stylesheet's
+});

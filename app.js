@@ -1263,6 +1263,41 @@
     return parseFloat(getComputedStyle(els.timeline).getPropertyValue("--hour")) || 42;
   }
 
+  // The hour height follows the window: the day's fitted stretch fills the
+  // timeline's height (see Planner.timelineWindow). Hidden, it keeps the
+  // height from the stylesheet.
+  function fitTimeline(work, events, first, last) {
+    const fitted = Planner.timelineWindow({ work, events, first, last });
+    const tablet = document.documentElement.classList.contains("tablet");
+    const px = Planner.fitHourHeight(els.timeline.clientHeight, fitted.to - fitted.from, { min: tablet ? 64 : 34, max: tablet ? 160 : 120 });
+    if (px) els.timeline.style.setProperty("--hour", `${px}px`);
+    return fitted;
+  }
+
+  // A resized window refits the hours, keeping the same time at the top.
+  // The time at the top is remembered as it scrolls: a window that grows
+  // past the old content would otherwise be scrolled back to the top first.
+  if (typeof ResizeObserver === "function") {
+    let lastHeight = 0;
+    let topMinutes = null;
+    let refitting = false;
+    els.timeline.addEventListener("scroll", () => {
+      if (!refitting) topMinutes = (els.timeline.scrollTop / timelineHourHeight()) * 60;
+    }, { passive: true });
+    new ResizeObserver(() => {
+      const height = els.timeline.clientHeight;
+      if (!height || Math.abs(height - lastHeight) < 2) return;
+      lastHeight = height;
+      if (state.view !== "day" || !els.timeline.querySelector(".timeline-inner")) return;
+      const keep = topMinutes ?? (els.timeline.scrollTop / timelineHourHeight()) * 60;
+      refitting = true;
+      renderTimeline(anchorISO());
+      els.timeline.scrollTop = (keep / 60) * timelineHourHeight();
+      topMinutes = keep;
+      requestAnimationFrame(() => { refitting = false; });
+    }).observe(els.timeline);
+  }
+
   function timelineRange(events) {
     const earliest = events.length ? Math.floor(Math.min(...events.map((event) => event.start)) / 60) : TIMELINE_START;
     return { first: Math.min(TIMELINE_START, earliest), last: 24 };
@@ -1328,6 +1363,10 @@
     });
     const events = Planner.layoutTimeline([...items, ...meetings, ...routines]);
     const { first, last } = timelineRange(events);
+    // Working hours: outside them a light shade; lunch a quiet band behind
+    // everything (it isn't a task or a habit, and never blocks a click).
+    const work = Planner.workdayOn(state.settings.workday, iso);
+    const fitted = fitTimeline(work, events, first, last);
     const hour = timelineHourHeight();
     const inner = h("div", { class: "timeline-inner", "data-first-hour": first, style: `height: ${(last - first) * hour}px` });
 
@@ -1341,9 +1380,6 @@
           h("button", { type: "button", class: "hour-slot", "data-slot": half, "aria-label": t("addAtTime", { time: half }) }))));
     }
 
-    // Working hours: outside them a light shade; lunch a quiet band behind
-    // everything (it isn't a task or a habit, and never blocks a click).
-    const work = Planner.workdayOn(state.settings.workday, iso);
     const band = (cls, from, to, children = []) => {
       const top = ((Math.max(from, first * 60) - first * 60) / 60) * hour;
       const bottom = ((Math.min(to, last * 60) - first * 60) / 60) * hour;
@@ -1435,13 +1471,15 @@
     els.timeline.replaceChildren(inner);
     positionNowLine();
 
-    // Scroll once per shown day: to now on today, otherwise to the first
-    // timed item or 8 o'clock.
+    // Scroll once per shown day: to the fitted stretch; on today, to now
+    // when the stretch doesn't hold it on screen.
     if (timelineScrolledFor !== iso) {
       timelineScrolledFor = iso;
-      const focusMinutes = iso === todayISO()
-        ? new Date().getHours() * 60 + new Date().getMinutes() - 60
-        : (events[0]?.start ?? 8 * 60) - 30;
+      const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+      const fits = ((fitted.to - fitted.from) / 60) * hour <= els.timeline.clientHeight + 1;
+      const focusMinutes = iso === todayISO() && (!fits || nowMinutes < fitted.from || nowMinutes > fitted.to)
+        ? nowMinutes - 60
+        : fitted.from;
       els.timeline.scrollTop = Math.max(0, ((focusMinutes - first * 60) / 60) * hour);
     }
   }

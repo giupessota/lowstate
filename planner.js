@@ -383,6 +383,28 @@
     };
   }
 
+  // The stretch of the day page fitted to the window's height: the working
+  // hours when they are on, otherwise 08:00–20:00, widened to whatever is
+  // scheduled that day; whole hours, within the timeline (minutes).
+  function timelineWindow({ work = null, events = [], first = 6, last = 24 } = {}) {
+    let from = work?.hours ? work.hours.start : 8 * 60;
+    let to = work?.hours ? work.hours.end : 20 * 60;
+    events.forEach((event) => {
+      from = Math.min(from, event.start);
+      to = Math.max(to, event.end);
+    });
+    from = Math.max(first * 60, Math.floor(from / 60) * 60);
+    to = Math.min(last * 60, Math.max(from + 60, Math.ceil(to / 60) * 60));
+    return { from, to };
+  }
+
+  // Pixels per hour so `minutes` fill `height`, kept between min and max
+  // (half-hour slots stay clickable; a short day doesn't get huge hours).
+  function fitHourHeight(height, minutes, { min = 34, max = 120 } = {}) {
+    if (!(height > 0) || !(minutes > 0)) return null;
+    return Math.max(min, Math.min(max, Math.floor(height / (minutes / 60))));
+  }
+
   // What a given day looks like: null on days off; minutes from midnight.
   function workdayOn(workday, iso) {
     const date = parseISODate(iso);
@@ -1859,6 +1881,8 @@
     LUNCH_DURATIONS,
     normalizeWorkday,
     workdayOn,
+    timelineWindow,
+    fitHourHeight,
     lunchFromHabit,
     itemTags,
     splitHashtags,
