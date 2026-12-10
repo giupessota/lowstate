@@ -285,6 +285,59 @@
       .join("\n\n");
   }
 
+  // ---------- Snippets ----------
+  // Bits of code or text kept to copy again later: a name and the text,
+  // exactly as written (spaces, tabs and blank lines kept). Listed by name.
+  const SNIPPET_TITLE_MAX = 120;
+  const SNIPPET_CODE_MAX = 20000;
+
+  function normalizeSnippets(value) {
+    return (Array.isArray(value) ? value : [])
+      .filter((entry) => entry && typeof entry.code === "string" && (entry.code.trim() || String(entry.title || "").trim()))
+      .map((entry) => ({
+        id: typeof entry.id === "string" && entry.id ? entry.id : newId(),
+        title: String(entry.title ?? "").trim().slice(0, SNIPPET_TITLE_MAX),
+        code: entry.code.slice(0, SNIPPET_CODE_MAX),
+        createdAt: Number.isFinite(entry.createdAt) ? entry.createdAt : 0,
+        updatedAt: Number.isFinite(entry.updatedAt) ? entry.updatedAt : 0,
+      }));
+  }
+
+  // The name shown for a snippet: its title, or its first written line.
+  function snippetName(entry) {
+    if (entry.title) return entry.title;
+    const line = String(entry.code || "").split("\n").map((text) => text.trim()).find(Boolean) || "";
+    return line.length > 60 ? `${line.slice(0, 59)}…` : line;
+  }
+
+  // Saves a new snippet (no id) or changes one. Nothing written: unchanged.
+  function saveSnippet(snippets, { id, title, code }, now = Date.now()) {
+    const list = normalizeSnippets(snippets);
+    const clean = { title: String(title ?? "").trim().slice(0, SNIPPET_TITLE_MAX), code: String(code ?? "").slice(0, SNIPPET_CODE_MAX) };
+    if (!clean.title && !clean.code.trim()) return { snippets: list, id: null };
+    const existing = id ? list.find((entry) => entry.id === id) : null;
+    if (existing) {
+      if (existing.title === clean.title && existing.code === clean.code) return { snippets: list, id: existing.id };
+      return { snippets: list.map((entry) => (entry === existing ? { ...entry, ...clean, updatedAt: now } : entry)), id: existing.id };
+    }
+    const added = { id: newId(), ...clean, createdAt: now, updatedAt: now };
+    return { snippets: [...list, added], id: added.id };
+  }
+
+  const removeSnippet = (snippets, id) => normalizeSnippets(snippets).filter((entry) => entry.id !== id);
+
+  // By name (accents and case ignored); every word typed must appear in the
+  // name or the text.
+  function listSnippets(snippets, query = "") {
+    const terms = foldText(query).trim().split(/\s+/).filter(Boolean);
+    return normalizeSnippets(snippets)
+      .filter((entry) => {
+        const text = foldText(`${entry.title} ${entry.code}`);
+        return terms.every((term) => text.includes(term));
+      })
+      .sort((a, b) => foldText(snippetName(a)).localeCompare(foldText(snippetName(b))) || a.createdAt - b.createdAt);
+  }
+
   // ---------- Inbox (things added from outside the app) ----------
   // Small JSON files dropped in the desktop app's inbox folder — by a helper
   // script, e.g. when asking Claude to "put this in Lowstate". Each
@@ -391,7 +444,7 @@
 
   // Everything written in the planner, searched by words (accents and case
   // ignored, every word must appear). Newest first within each kind.
-  const SEARCH_KINDS = ["tag", "task", "habit", "shopping", "dump", "dayNote", "closure", "mood", "weekNote"];
+  const SEARCH_KINDS = ["tag", "task", "habit", "shopping", "snippet", "dump", "dayNote", "closure", "mood", "weekNote"];
 
   // "#trabalho" finds tasks with that category (hashtag) and text that
   // contains it; other words are searched as text.
@@ -433,6 +486,9 @@
     });
     (sources.shopping?.items || []).forEach((item) => {
       if (matches(item.name)) out.push({ kind: "shopping", id: item.id, title: item.qty ? `${item.qty} ${item.name}` : item.name, snippet: "", date: null, done: item.done });
+    });
+    (sources.snippets || []).forEach((entry) => {
+      if (matches(`${entry.title} ${entry.code}`)) out.push({ kind: "snippet", id: entry.id, title: snippetName(entry), snippet: entry.title && !matches(entry.title) ? snippet(entry.code, terms) : "", date: null });
     });
     (sources.dump || []).forEach((note) => {
       if (matches(note.text)) out.push({ kind: "dump", id: note.id, title: note.text, snippet: "", date: toISODate(new Date(note.createdAt)) });
@@ -1821,6 +1877,11 @@
     shoppingGroups,
     frequentShopping,
     shoppingText,
+    normalizeSnippets,
+    snippetName,
+    saveSnippet,
+    removeSnippet,
+    listSnippets,
     DAY_MODULES,
     normalizeDayModules,
     callStats,

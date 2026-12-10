@@ -902,3 +902,46 @@ test("shopping: adding, ticking, clearing and what comes back", () => {
   assert.deepEqual(P.normalizeShopping("junk"), { items: [], history: {} });
   assert.deepEqual(P.search({ shopping: list }, "leite").map((result) => [result.kind, result.title]), [["shopping", "3 Leite"]]);
 });
+
+test("snippets: saved exactly as written, changed in place, removed", () => {
+  const code = "SELECT *\n\tFROM t\n\n  WHERE x = 1  ";
+  let { snippets, id } = P.saveSnippet([], { title: "  Partições  ", code }, 100);
+  assert.equal(snippets.length, 1);
+  assert.deepEqual({ ...snippets[0], id: null }, { id: null, title: "Partições", code, createdAt: 100, updatedAt: 100 });
+  // Unchanged: the same list, no new change time.
+  const same = P.saveSnippet(snippets, { id, title: "Partições", code }, 200);
+  assert.equal(same.snippets[0].updatedAt, 100);
+  ({ snippets } = P.saveSnippet(snippets, { id, title: "Partições", code: "SELECT 1" }, 300));
+  assert.equal(snippets.length, 1);
+  assert.equal(snippets[0].code, "SELECT 1");
+  assert.equal(snippets[0].updatedAt, 300);
+  // Empty: nothing saved.
+  assert.equal(P.saveSnippet(snippets, { title: " ", code: "\n  " }).id, null);
+  assert.equal(P.saveSnippet(snippets, { title: " ", code: "\n  " }).snippets.length, 1);
+  assert.deepEqual(P.removeSnippet(snippets, id), []);
+});
+
+test("snippets: listed by name, the first line standing in for a missing one, searched by words", () => {
+  const list = [
+    { id: "a", title: "git desfazer", code: "git reset --soft HEAD~1", createdAt: 1 },
+    { id: "b", title: "", code: "\n  docker logs -f app\nmore", createdAt: 2 },
+    { id: "c", title: "Ávila query", code: "select * from vendas", createdAt: 3 },
+    { id: "d", code: 42 },
+  ];
+  assert.equal(P.snippetName(P.normalizeSnippets(list)[1]), "docker logs -f app");
+  assert.deepEqual(P.listSnippets(list).map((entry) => entry.id), ["c", "b", "a"]);
+  assert.deepEqual(P.listSnippets(list, "avila").map((entry) => entry.id), ["c"]);
+  assert.deepEqual(P.listSnippets(list, "SOFT git").map((entry) => entry.id), ["a"]);
+  assert.deepEqual(P.listSnippets(list, "vendas zzz"), []);
+});
+
+test("search finds snippets by name and by their text", () => {
+  const snippets = [{ id: "s1", title: "Logs do app", code: "docker logs -f lowstate" }];
+  const byName = P.search({ snippets }, "logs app");
+  assert.equal(byName[0].kind, "snippet");
+  assert.equal(byName[0].title, "Logs do app");
+  assert.equal(byName[0].snippet, "");
+  const byText = P.search({ snippets }, "lowstate");
+  assert.equal(byText[0].id, "s1");
+  assert.match(byText[0].snippet, /lowstate/);
+});

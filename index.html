@@ -62,6 +62,10 @@
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5h2.2l2 10.2a1.6 1.6 0 0 0 1.6 1.3h7.6a1.6 1.6 0 0 0 1.6-1.2l1.4-6.3H6.6"/><circle cx="10" cy="19.5" r="1.2"/><circle cx="17" cy="19.5" r="1.2"/></svg>
             <span data-i18n="viewShopping">Shopping</span><span class="count" id="shopCount"></span><kbd>6</kbd>
           </button>
+          <button type="button" class="nav-btn" data-view="snippets">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7.5 4 12l4.5 4.5M15.5 7.5 20 12l-4.5 4.5M13.5 5l-3 14"/></svg>
+            <span data-i18n="viewSnippets">Snippets</span><kbd>7</kbd>
+          </button>
           <button type="button" class="nav-btn drawer-btn" id="drawerBtn" aria-expanded="false" aria-controls="sideDrawer">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5l2.2-7.2A1.8 1.8 0 0 1 7.9 5h8.2a1.8 1.8 0 0 1 1.7 1.3l2.2 7.2V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/><path d="M4 13.5h4.5l1 2h5l1-2H20"/></svg>
             <span data-i18n="toSchedule">To schedule</span><span class="count" id="drawerCount"></span>
@@ -402,6 +406,43 @@
                 </div>
                 <p class="field-hint" id="shopSendHint"></p>
               </section>
+            </article>
+          </div>
+        </section>
+        <section class="view snip-view" id="snippetsView" hidden>
+          <div class="spread snip-spread">
+            <article class="page page-left">
+              <header class="page-head">
+                <div class="week-mark">
+                  <strong data-i18n="snipTitle">Snippets</strong>
+                </div>
+                <button type="button" class="btn snip-new" id="snipNew" data-i18n="snipNew">+ New snippet</button>
+              </header>
+              <label class="day-capture snip-find">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+                <input id="snipSearch" type="search" maxlength="120" autocomplete="off" spellcheck="false" data-i18n-placeholder="snipSearch" data-i18n-aria="snipSearch" />
+                <span class="snip-find-hint" id="snipFindHint" data-i18n="snipFindHint" hidden></span>
+              </label>
+              <ul class="snip-list" id="snipList"></ul>
+              <p class="focus-hint snip-empty" id="snipEmpty"></p>
+            </article>
+
+            <article class="page page-right">
+              <header class="page-head">
+                <div class="week-mark"><strong id="snipEditTitle"></strong></div>
+                <span class="range-mark" id="snipSaved"></span>
+              </header>
+              <form class="snip-form" id="snipForm" autocomplete="off">
+                <input id="snipName" class="snip-name" maxlength="120" spellcheck="false" data-i18n-placeholder="snipNamePlaceholder" data-i18n-aria="snipName" />
+                <textarea id="snipCode" class="snip-code" spellcheck="false" autocapitalize="off" autocorrect="off" wrap="off" data-i18n-placeholder="snipCodePlaceholder" data-i18n-aria="snipCode"></textarea>
+                <div class="dump-form-foot snip-foot">
+                  <span class="field-hint" data-i18n="snipHint">Saved as you type · Tab indents</span>
+                  <span class="btn-row">
+                    <button type="button" class="btn ghost danger" id="snipDelete" data-i18n="snipDelete" hidden>Delete</button>
+                    <button type="button" class="btn primary" id="snipCopy" data-i18n="snipCopy">Copy</button>
+                  </span>
+                </div>
+              </form>
             </article>
           </div>
         </section>

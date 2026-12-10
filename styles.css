@@ -1711,6 +1711,7 @@ body.is-resizing, body.is-resizing * { cursor: ns-resize !important; user-select
 
 /* ===== Shopping list ===== */
 .shop-spread { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 0; }
+.snip-spread { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) 0; }
 .shop-capture { margin-top: 12px; }
 .shop-capture .day-capture-mark { font: 500 15px var(--mono); }
 .shop-groups { flex: 1 1 auto; min-height: 0; margin: 2px -4px 0; padding: 0 4px; overflow-y: auto; }
@@ -1752,6 +1753,7 @@ body.is-resizing, body.is-resizing * { cursor: ns-resize !important; user-select
 .shop-send { margin-top: auto; padding-top: 16px; }
 .shop-send .field-hint { margin: 8px 0 0; }
 .shop-send .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
 
 /* ===== Day page modules (fold or put away) ===== */
 .module-toggle {
@@ -2447,7 +2449,7 @@ body.is-dragging .item:not(.dragging) { cursor: grabbing; }
   .tab-btn.active { color: var(--indigo); }
 
   /* One page at a time, no folds, no month tabs. */
-  .spread, .day-view .spread, .month-spread, .dump-spread, .shop-spread { display: flex; flex-direction: column; gap: 12px; height: auto; overflow: visible; }
+  .spread, .day-view .spread, .month-spread, .dump-spread, .shop-spread, .snip-spread { display: flex; flex-direction: column; gap: 12px; height: auto; overflow: visible; }
   .page { padding: 16px 14px 12px; border-radius: 12px !important; }
   .page-left::after, .month-tabs { display: none; }
   .page-right { background-image: var(--grid-image); background-size: var(--grid-size) var(--grid-size); background-repeat: repeat; }
@@ -2779,7 +2781,7 @@ html.tablet .seg button { min-height: 40px; }
 /* Each view's pages: the day two halves, week and habits a wider left
    page, the month the whole width. */
 html.tablet .spread { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
-html.tablet .day-view .spread, html.tablet .dump-spread, html.tablet .shop-spread { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+html.tablet .day-view .spread, html.tablet .dump-spread, html.tablet .shop-spread, html.tablet .snip-spread { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 html.tablet .month-spread { grid-template-columns: minmax(0, 1fr); }
 html.tablet .spread, html.tablet .day-view .spread { column-gap: var(--space-3); }
 
@@ -3072,3 +3074,68 @@ html.tablet .quick-body .load-tick { height: 36px; border-radius: 10px; }
 .day-view .day-tasks { margin-top: var(--space-3); }
 .day-view .day-tasks > .focus-group:first-child .focus-head { margin-top: 0; }
 .day-capture-mark { display: grid; place-items: center; line-height: 1; }
+
+/* ===== Snippets ===== */
+/* Code kept to copy again: the list on the left, the one being written on
+   the right. Only the code itself is in a monospace face. */
+:root { --code: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
+@media (min-width: 641px) {
+  .stage:has(#snippetsView:not([hidden])) .range { visibility: hidden; }
+}
+.snip-new { height: 30px; padding: 0 12px; font-size: 12.5px; }
+.snip-find .i { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.snip-find input { font-size: 14px; }
+.snip-find-hint { flex: none; color: var(--muted); font: var(--text-caption); white-space: nowrap; }
+.snip-list {
+  flex: 1 1 auto; min-height: 0; margin: var(--space-3) -6px 0; padding: 0 6px;
+  overflow-y: auto; list-style: none; scrollbar-width: thin;
+}
+.snip-item { display: flex; align-items: center; gap: var(--space-2); padding: 2px 0; }
+.snip-item + .snip-item { border-top: 1px solid var(--rule); }
+.snip-open {
+  display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0;
+  padding: 10px 12px; border: 0; border-radius: var(--radius-sm);
+  background: none; color: var(--ink); text-align: left; cursor: pointer;
+  transition: background .15s;
+}
+.snip-open:hover { background: var(--hover); }
+.snip-open:active { background: var(--pressed); }
+.snip-item.is-open .snip-open { background: var(--selected); }
+.snip-label { overflow: hidden; font: 500 14.5px/1.35 var(--sans); text-overflow: ellipsis; white-space: nowrap; }
+.snip-peek {
+  display: block; max-height: 34px; overflow: hidden;
+  color: var(--muted); font: 12px/17px var(--code);
+  white-space: pre; text-overflow: ellipsis; tab-size: 2;
+}
+.snip-copy { flex: none; height: 30px; min-width: 76px; padding: 0 12px; font-size: 12.5px; }
+.snip-item.is-first .snip-copy { border-color: color-mix(in srgb, var(--ink) 35%, transparent); }
+.snip-copy.is-copied, .snip-copy.is-copied:hover:not(:disabled) { border-color: var(--lime); background: var(--lime); color: var(--on-lime); }
+.snip-empty {
+  margin: var(--space-6) auto; max-width: 320px; padding: var(--space-5) var(--space-4);
+  border: 1px dashed var(--rule); border-radius: var(--radius-lg);
+  color: var(--muted); font-size: 14px; font-style: normal; line-height: 1.5; text-align: center;
+}
+.snip-form { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-3); min-height: 0; margin-top: var(--space-4); }
+.snip-name, .snip-code {
+  border: 1px solid var(--rule); border-radius: var(--radius-md); outline: none;
+  background: var(--surface-2); color: var(--ink);
+  transition: border-color .15s, box-shadow .15s;
+}
+.snip-name:hover, .snip-code:hover { border-color: color-mix(in srgb, var(--ink) 18%, transparent); }
+.snip-name:focus, .snip-code:focus { border-color: var(--lime); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 18%, transparent); }
+.snip-name { min-height: 42px; padding: 0 14px; font: 500 15px var(--sans); }
+.snip-code {
+  flex: 1 1 auto; width: 100%; min-height: 180px; padding: 14px 16px; resize: none;
+  font: 13px/20px var(--code); tab-size: 4; white-space: pre; overflow: auto;
+}
+.snip-name::placeholder, .snip-code::placeholder { color: var(--muted); font-style: normal; font-family: var(--sans); }
+.snip-foot { border-top: 0; padding-top: 0; }
+.snip-foot .field-hint { color: var(--muted); font: var(--text-caption); }
+.snip-foot .btn-row { display: flex; gap: var(--space-2); }
+html.tablet .snip-open { padding: 14px 12px; }
+html.tablet .snip-label { font-size: 16px; }
+html.tablet .snip-copy { height: 40px; min-width: 88px; font-size: 14px; }
+html.tablet .snip-name { min-height: 48px; font-size: 17px; }
+html.tablet .snip-code { font-size: 15px; line-height: 23px; }
+html.tablet .snip-foot { justify-content: flex-end; }
+html.tablet .snip-foot .field-hint { display: none; }
