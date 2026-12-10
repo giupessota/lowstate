@@ -19,8 +19,9 @@
 const SYNC_VERSION = 1;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 // Settings that belong to one computer (keyboard shortcuts differ between
-// macOS and Windows; "always on top" is a per-screen choice).
-const LOCAL_ONLY = new Set(["type-todo.always-on-top.v1", "type-todo.shortcuts.v1"]);
+// macOS and Windows; "always on top" and the folded sidebar are per-screen
+// choices).
+const LOCAL_ONLY = new Set(["type-todo.always-on-top.v1", "type-todo.shortcuts.v1", "type-todo.sidebar-rail.v1"]);
 
 function isAppKey(key) {
   return typeof key === "string" && (key.startsWith("type-todo.") || key.startsWith("quest-log."));

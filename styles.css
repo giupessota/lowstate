@@ -360,7 +360,7 @@ svg.i {
 }
 .foot-btn svg.i { width: 17px; height: 17px; }
 .foot-btn:hover { background: var(--cover-fill); color: var(--cover-ink); }
-.update-pill:not([hidden]) + .foot-btn span { display: none; }
+.update-pill:not([hidden]) ~ #settingsBtn span { display: none; }
 
 /* ===== Items (shared) ===== */
 .item { position: relative; cursor: grab; }
@@ -3145,3 +3145,55 @@ html.tablet .snip-foot .field-hint { display: none; }
 html.tablet .snip-view:not(.is-editing) .snip-spread { grid-template-columns: minmax(0, 1fr); }
 .snip-view:not(.is-editing) .page-left { border-radius: var(--radius-lg); }
 .snip-view:not(.is-editing) .page-left::after { display: none; }
+
+/* ===== Folded sidebar (computer) =====
+   A rail of icons; the labels show as tooltips and "To schedule" /
+   "Overdue" slide out from the drawer button, as on the tablet. */
+.rail-btn { margin-left: auto; padding: 7px; }
+.rail-btn[aria-pressed="true"] svg.i { transform: scaleX(-1); }
+html.tablet .rail-btn { display: none; }
+@media (max-width: 760px) { .rail-btn { display: none; } }
+@media (min-width: 761px) {
+  html:not(.tablet) .app.rail { grid-template-columns: 72px minmax(0, 1fr); }
+  html:not(.tablet) .app.rail .sidebar { padding: 18px 10px 12px; }
+  html:not(.tablet) .app.rail .brand { justify-content: center; padding: 4px 0 14px; }
+  html:not(.tablet) .app.rail .brand-text, html:not(.tablet) .app.rail .brand-year { display: none; }
+  html:not(.tablet) .app.rail .brand-mark { display: block; width: 24px; height: auto; }
+  html:not(.tablet) .app.rail .nav { margin-right: -10px; }
+  html:not(.tablet) .app.rail .nav-btn { justify-content: center; padding: 11px 10px 11px 0; }
+  html:not(.tablet) .app.rail .nav-btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  html:not(.tablet) .app.rail .drawer-btn { display: flex; margin-top: 6px; border-top: 1px solid var(--cover-line); border-radius: 0 0 10px 10px; padding-top: 13px; }
+  html:not(.tablet) .app.rail .drawer-btn[aria-expanded="true"] { background: var(--cover-fill); color: var(--cover-ink); }
+  html:not(.tablet) .app.rail .side-drawer { display: none; }
+  html:not(.tablet) .app.rail.drawer-open .side-drawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 72px;
+    z-index: 55;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 300px;
+    padding: 22px 16px 16px;
+    overflow-y: auto;
+    color: var(--cover-ink);
+    background: #141414;
+    border-right: 1px solid var(--cover-line);
+    box-shadow: 18px 0 40px rgba(0, 0, 0, .28);
+  }
+  html:not(.tablet) .app.rail.drawer-open::after {
+    content: "";
+    position: fixed;
+    inset: 0 0 0 72px;
+    z-index: 50;
+    background: rgba(20, 16, 10, .28);
+  }
+  html:not(.tablet) .app.rail .side-drawer > .side-section:not([hidden]) { padding-top: 0; border-top: 0; }
+  html:not(.tablet) .app.rail .side-drawer > .side-section:not([hidden]) ~ .side-section { padding-top: 14px; border-top: 1px solid var(--cover-line); }
+  html:not(.tablet) .app.rail .side-foot { flex-direction: column-reverse; margin-top: auto; padding-top: 10px; }
+  html:not(.tablet) .app.rail .side-foot .update-pill { flex: none; width: 100%; font-size: 0; }
+  html:not(.tablet) .app.rail .side-foot .update-pill::before { content: "↑"; font-size: 14px; }
+  html:not(.tablet) .app.rail .rail-btn { margin-left: 0; }
+  html:not(.tablet) .app.rail #settingsBtn > span { display: none; }
+}
