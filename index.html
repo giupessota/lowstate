@@ -40,35 +40,35 @@
         <nav class="nav" aria-label="Views" data-i18n-aria="views">
           <button type="button" class="nav-btn" data-view="day">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
-            <span data-i18n="viewDay">Day</span><kbd>1</kbd>
+            <span data-i18n="viewDay">Day</span>
           </button>
           <button type="button" class="nav-btn" data-view="week">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2.5"/><path d="M9 5v15M15 5v15"/></svg>
-            <span data-i18n="viewWeek">Week</span><kbd>2</kbd>
+            <span data-i18n="viewWeek">Week</span>
           </button>
           <button type="button" class="nav-btn" data-view="month">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg>
-            <span data-i18n="viewMonth">Month</span><kbd>3</kbd>
+            <span data-i18n="viewMonth">Month</span>
           </button>
           <button type="button" class="nav-btn" data-view="habits">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 12.9-5.2M19.5 12a7.5 7.5 0 0 1-12.9 5.2"/><path d="M18 3.5v4h-4M6 20.5v-4h4"/></svg>
-            <span data-i18n="viewHabits">Habits</span><kbd>4</kbd>
+            <span data-i18n="viewHabits">Habits</span>
           </button>
           <button type="button" class="nav-btn" data-view="dump">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5c-3.6 0-6.5 2.6-6.5 5.9 0 1.9 1 3.6 2.5 4.6V18a1.5 1.5 0 0 0 1.5 1.5h5a1.5 1.5 0 0 0 1.5-1.5v-3c1.5-1 2.5-2.7 2.5-4.6 0-3.3-2.9-5.9-6.5-5.9z"/><path d="M10 12.5h4M12 10.5v4"/></svg>
-            <span data-i18n="viewDump">Brain dump</span><span class="count" id="dumpCount"></span><kbd>5</kbd>
+            <span data-i18n="viewDump">Brain dump</span>
           </button>
           <button type="button" class="nav-btn" data-view="shopping">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5h2.2l2 10.2a1.6 1.6 0 0 0 1.6 1.3h7.6a1.6 1.6 0 0 0 1.6-1.2l1.4-6.3H6.6"/><circle cx="10" cy="19.5" r="1.2"/><circle cx="17" cy="19.5" r="1.2"/></svg>
-            <span data-i18n="viewShopping">Shopping</span><span class="count" id="shopCount"></span><kbd>6</kbd>
+            <span data-i18n="viewShopping">Shopping</span>
           </button>
           <button type="button" class="nav-btn" data-view="snippets">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7.5 4 12l4.5 4.5M15.5 7.5 20 12l-4.5 4.5M13.5 5l-3 14"/></svg>
-            <span data-i18n="viewSnippets">Snippets</span><kbd>7</kbd>
+            <span data-i18n="viewSnippets">Snippets</span>
           </button>
           <button type="button" class="nav-btn drawer-btn" id="drawerBtn" aria-expanded="false" aria-controls="sideDrawer">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5l2.2-7.2A1.8 1.8 0 0 1 7.9 5h8.2a1.8 1.8 0 0 1 1.7 1.3l2.2 7.2V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/><path d="M4 13.5h4.5l1 2h5l1-2H20"/></svg>
-            <span data-i18n="toSchedule">To schedule</span><span class="count" id="drawerCount"></span>
+            <span data-i18n="toSchedule">To schedule</span>
           </button>
         </nav>
 
@@ -102,6 +102,9 @@
         </button>
         <footer class="side-foot">
           <button type="button" class="update-pill" id="updatePill" hidden></button>
+          <button type="button" class="foot-btn rail-btn" id="railBtn" data-i18n-aria="railCollapse" aria-label="Collapse sidebar" aria-pressed="false">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15M15.5 10l-2 2 2 2"/></svg>
+          </button>
           <button type="button" class="foot-btn" id="settingsBtn">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
             <span data-i18n="settings">Settings</span>

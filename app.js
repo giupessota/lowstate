@@ -36,6 +36,7 @@
     cover: "type-todo.cover.v1",
     coverColor: "type-todo.cover-color.v1",
     alwaysOnTop: "type-todo.always-on-top.v1",
+    rail: "type-todo.sidebar-rail.v1",
     shortcuts: "type-todo.shortcuts.v1",
     legacyTodos: "quest-log.todos.v1",
     legacyCategories: "type-todo.categories.v1",
@@ -128,7 +129,6 @@
     closeDayBtn: $("closeDayBtn"),
     dumpView: $("dumpView"),
     shoppingView: $("shoppingView"),
-    shopCount: $("shopCount"),
     shopProgress: $("shopProgress"),
     shopClear: $("shopClear"),
     shopForm: $("shopForm"),
@@ -153,7 +153,6 @@
     snipName: $("snipName"),
     snipCode: $("snipCode"),
     snipDelete: $("snipDelete"),
-    dumpCount: $("dumpCount"),
     dumpForm: $("dumpForm"),
     dumpInput: $("dumpInput"),
     dumpSortTitle: $("dumpSortTitle"),
@@ -2365,8 +2364,6 @@
   }
 
   function renderSidebar() {
-    els.dumpCount.textContent = state.dump.length || "";
-    els.shopCount.textContent = state.shopping.items.filter((item) => !item.done).length || "";
     const overdue = Planner.overdueItems(state.items, todayISO());
     els.overdueSection.hidden = overdue.length === 0;
     els.overdueCount.textContent = overdue.length || "";
@@ -2422,9 +2419,6 @@
     renderViews();
     restoreFocus(memo);
     queueNativeReminders();
-    // The drawer button's badge: what waits there.
-    const waiting = (Number(document.getElementById("inboxCount").textContent) || 0) + (Number(document.getElementById("overdueCount").textContent) || 0);
-    document.getElementById("drawerCount").textContent = waiting ? String(waiting) : "";
   }
 
   function renderViews() {
@@ -3698,6 +3692,28 @@
   });
   document.getElementById("moreClose").addEventListener("click", closeMore);
 
+  // ---------- collapsed sidebar ----------
+  // On a computer the cover can fold to a rail of icons; "To schedule" and
+  // "Overdue" then slide out from it, as on the tablet. Remembered per
+  // computer.
+  const railBtn = document.getElementById("railBtn");
+  function setRail(on) {
+    appShell.classList.toggle("rail", on);
+    railBtn.setAttribute("aria-pressed", String(on));
+    railBtn.setAttribute("aria-label", t(on ? "railExpand" : "railCollapse"));
+    railBtn.title = t(on ? "railExpand" : "railCollapse");
+    document.querySelectorAll(".sidebar .nav-btn, #settingsBtn").forEach((button) => {
+      if (on) button.title = button.querySelector("span")?.textContent || "";
+      else button.removeAttribute("title");
+    });
+    if (!on) setDrawer(false);
+  }
+  railBtn.addEventListener("click", () => {
+    const on = !appShell.classList.contains("rail");
+    Store.setRaw(KEYS.rail, on ? "on" : "off");
+    setRail(on);
+  });
+
   // ---------- tablet: the drawer and the + ----------
   // "To schedule" and "Overdue" live in a drawer next to the rail; the
   // floating + writes something down on the open day (or in the drawer).
@@ -3707,6 +3723,7 @@
     drawerBtn.setAttribute("aria-expanded", String(open));
   }
   drawerBtn.addEventListener("click", () => setDrawer(!appShell.classList.contains("drawer-open")));
+  setRail(Store.getRaw(KEYS.rail) === "on");
   document.addEventListener("click", (event) => {
     if (!appShell.classList.contains("drawer-open")) return;
     if (event.target.closest("#sideDrawer, #drawerBtn, dialog")) return;
