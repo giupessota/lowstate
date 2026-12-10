@@ -427,19 +427,19 @@
               <p class="focus-hint snip-empty" id="snipEmpty"></p>
             </article>
 
-            <article class="page page-right">
+            <article class="page page-right snip-editor" id="snipEditor" hidden>
               <header class="page-head">
                 <div class="week-mark"><strong id="snipEditTitle"></strong></div>
-                <span class="range-mark" id="snipSaved"></span>
               </header>
               <form class="snip-form" id="snipForm" autocomplete="off">
                 <input id="snipName" class="snip-name" maxlength="120" spellcheck="false" data-i18n-placeholder="snipNamePlaceholder" data-i18n-aria="snipName" />
                 <textarea id="snipCode" class="snip-code" spellcheck="false" autocapitalize="off" autocorrect="off" wrap="off" data-i18n-placeholder="snipCodePlaceholder" data-i18n-aria="snipCode"></textarea>
                 <div class="dump-form-foot snip-foot">
-                  <span class="field-hint" data-i18n="snipHint">Saved as you type · Tab indents</span>
+                  <button type="button" class="btn ghost danger" id="snipDelete" data-i18n="snipDelete" hidden>Delete</button>
+                  <span class="field-hint" data-i18n="snipHint">⌘↵ saves · Tab indents</span>
                   <span class="btn-row">
-                    <button type="button" class="btn ghost danger" id="snipDelete" data-i18n="snipDelete" hidden>Delete</button>
-                    <button type="button" class="btn primary" id="snipCopy" data-i18n="snipCopy">Copy</button>
+                    <button type="button" class="btn" id="snipCancel" data-i18n="snipCancel">Cancel</button>
+                    <button type="submit" class="btn primary" id="snipSave" data-i18n="snipSave">Save</button>
                   </span>
                 </div>
               </form>
