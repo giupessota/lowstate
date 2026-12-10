@@ -16,6 +16,8 @@ switches to the week or the month when you want the bigger picture.
 
 **Day page** (what the app opens on)
 
+- The timeline fits the window: the working hours (or 08:00–20:00), widened
+  to whatever is scheduled that day, fill the page's height
 - Hourly timeline in half hours: click an empty half hour to add something
   for 30 minutes, or press and drag across several for a longer period; drag
   tasks onto it to schedule them, drag a block's bottom edge to change how
@@ -84,6 +86,13 @@ switches to the week or the month when you want the bigger picture.
 - Copy the list as text, or on macOS send what's left to buy to Apple
   Reminders (macOS asks for permission the first time); brain dump thoughts
   can be sorted into the list
+
+**Snippets**
+
+- A page of its own (`7`) for code and commands you copy again and again:
+  a name and the text, kept exactly as written (Tab indents)
+- Search by name or text; Enter copies the first match, and every row has
+  its own Copy button. Snippets are also found by the global search
 
 **Same data on your computers** (desktop app and iPhone/iPad app)
 
@@ -409,7 +418,7 @@ completely.
 
 **In-app (while the window is focused):**
 
-- `1` `2` `3` `4` `5` `6`: Day, Week, Month, Habits, Brain dump, Shopping
+- `1` `2` `3` `4` `5` `6` `7`: Day, Week, Month, Habits, Brain dump, Shopping, Snippets
 - `←` `→`: previous / next day, week or month
 - `T`: back to today
 - `B`: brain dump
