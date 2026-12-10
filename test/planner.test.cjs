@@ -201,7 +201,7 @@ test("mental load estimate grows with must-dos, busy hours, overdue and heavy da
   const busy = [
     item({ focus: "must" }), item({ focus: "must" }), item({ focus: "must", priority: "urgent" }),
     item({ start: "09:00", duration: 120 }), item({ start: "14:00", duration: 120 }),
-    item({ focus: "later" }), item({ focus: "must", done: true }),
+    item({ focus: "must", done: true }),
     P.normalizeItem({ title: "old", date: "2026-10-19" }),
   ];
   const load = P.mentalLoad(busy, day, { todayISO: day, moods: { "2026-10-20": "stressed" } });
@@ -614,7 +614,6 @@ test("reminders cover timed tasks, habits and meetings today and tomorrow", () =
   const items = [
     P.normalizeItem({ id: "a", title: "Dentista", date: "2026-10-21", start: "14:30" }),
     P.normalizeItem({ id: "b", title: "Feita", date: "2026-10-21", start: "15:00", done: true }),
-    P.normalizeItem({ id: "c", title: "Depois", date: "2026-10-21", start: "16:00", focus: "later" }),
     P.normalizeItem({ id: "d", title: "Amanhã", date: "2026-10-22", start: "08:00" }),
     P.normalizeItem({ id: "e", title: "Sem hora", date: "2026-10-21" }),
     P.normalizeItem({ id: "f", title: "Longe", date: "2026-10-25", start: "08:00" }),
@@ -729,7 +728,8 @@ test("perceived load can be set and cleared; postpone picks the last plain could
 test("focus groups: urgent items start as must, moves can change group", () => {
   assert.equal(P.normalizeItem({ title: "a" }).focus, "could");
   assert.equal(P.normalizeItem({ title: "b", priority: "urgent" }).focus, "must");
-  assert.equal(P.normalizeItem({ title: "c", focus: "later" }).focus, "later");
+  // "Not today" was retired: those tasks become "Could do".
+  assert.equal(P.normalizeItem({ title: "c", focus: "later" }).focus, "could");
   assert.equal(P.normalizeItem({ title: "d", focus: "nope" }).focus, "could");
   const items = [P.normalizeItem({ id: "x", title: "x", date: "2026-10-21" })];
   assert.equal(P.moveItem(items, "x", { date: "2026-10-21", focus: "must" })[0].focus, "must");
@@ -901,4 +901,64 @@ test("shopping: adding, ticking, clearing and what comes back", () => {
   assert.equal(P.shoppingText(list, (section) => section.toUpperCase()), "DAIRY:\n- 3 Leite\n\nOTHER:\n- Detergente");
   assert.deepEqual(P.normalizeShopping("junk"), { items: [], history: {} });
   assert.deepEqual(P.search({ shopping: list }, "leite").map((result) => [result.kind, result.title]), [["shopping", "3 Leite"]]);
+});
+
+test("snippets: saved exactly as written, changed in place, removed", () => {
+  const code = "SELECT *\n\tFROM t\n\n  WHERE x = 1  ";
+  let { snippets, id } = P.saveSnippet([], { title: "  Partições  ", code }, 100);
+  assert.equal(snippets.length, 1);
+  assert.deepEqual({ ...snippets[0], id: null }, { id: null, title: "Partições", code, createdAt: 100, updatedAt: 100 });
+  // Unchanged: the same list, no new change time.
+  const same = P.saveSnippet(snippets, { id, title: "Partições", code }, 200);
+  assert.equal(same.snippets[0].updatedAt, 100);
+  ({ snippets } = P.saveSnippet(snippets, { id, title: "Partições", code: "SELECT 1" }, 300));
+  assert.equal(snippets.length, 1);
+  assert.equal(snippets[0].code, "SELECT 1");
+  assert.equal(snippets[0].updatedAt, 300);
+  // Empty: nothing saved.
+  assert.equal(P.saveSnippet(snippets, { title: " ", code: "\n  " }).id, null);
+  assert.equal(P.saveSnippet(snippets, { title: " ", code: "\n  " }).snippets.length, 1);
+  assert.deepEqual(P.removeSnippet(snippets, id), []);
+});
+
+test("snippets: listed by name, the first line standing in for a missing one, searched by words", () => {
+  const list = [
+    { id: "a", title: "git desfazer", code: "git reset --soft HEAD~1", createdAt: 1 },
+    { id: "b", title: "", code: "\n  docker logs -f app\nmore", createdAt: 2 },
+    { id: "c", title: "Ávila query", code: "select * from vendas", createdAt: 3 },
+    { id: "d", code: 42 },
+  ];
+  assert.equal(P.snippetName(P.normalizeSnippets(list)[1]), "docker logs -f app");
+  assert.deepEqual(P.listSnippets(list).map((entry) => entry.id), ["c", "b", "a"]);
+  assert.deepEqual(P.listSnippets(list, "avila").map((entry) => entry.id), ["c"]);
+  assert.deepEqual(P.listSnippets(list, "SOFT git").map((entry) => entry.id), ["a"]);
+  assert.deepEqual(P.listSnippets(list, "vendas zzz"), []);
+});
+
+test("search finds snippets by name and by their text", () => {
+  const snippets = [{ id: "s1", title: "Logs do app", code: "docker logs -f lowstate" }];
+  const byName = P.search({ snippets }, "logs app");
+  assert.equal(byName[0].kind, "snippet");
+  assert.equal(byName[0].title, "Logs do app");
+  assert.equal(byName[0].snippet, "");
+  const byText = P.search({ snippets }, "lowstate");
+  assert.equal(byText[0].id, "s1");
+  assert.match(byText[0].snippet, /lowstate/);
+});
+
+test("the day page fits its working hours, or 8–20, widened to what is scheduled", () => {
+  assert.deepEqual(P.timelineWindow({}), { from: 480, to: 1200 });
+  assert.deepEqual(P.timelineWindow({ work: { hours: { start: 540, end: 1080 } } }), { from: 540, to: 1080 });
+  // A 07:30 gym and a 21:15 call widen it to whole hours around them.
+  const events = [{ start: 450, end: 510 }, { start: 1275, end: 1305 }];
+  assert.deepEqual(P.timelineWindow({ work: { hours: { start: 540, end: 1080 } }, events }), { from: 420, to: 1320 });
+  // Never outside the timeline itself.
+  assert.deepEqual(P.timelineWindow({ events: [{ start: 120, end: 1500 }], first: 6, last: 24 }), { from: 360, to: 1440 });
+});
+
+test("hour height fills the timeline, within limits", () => {
+  assert.equal(P.fitHourHeight(600, 600), 60);          // 10 hours in 600px
+  assert.equal(P.fitHourHeight(300, 18 * 60), 34);      // never too small to click
+  assert.equal(P.fitHourHeight(2000, 120), 120);        // nor huge on a short day
+  assert.equal(P.fitHourHeight(0, 600), null);          // hidden: keep the stylesheet's
 });

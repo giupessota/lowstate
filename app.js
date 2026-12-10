@@ -28,6 +28,7 @@
     closures: "type-todo.planner.closures.v1",
     dump: "type-todo.planner.dump.v1",
     shopping: "type-todo.planner.shopping.v1",
+    snippets: "type-todo.planner.snippets.v1",
     dumpMigrated: "type-todo.planner.dump-migrated.v1",
     legacyBrain: "type-todo.brain-inbox.v1",
     migrated: "type-todo.planner.migrated.v1",
@@ -46,7 +47,9 @@
   const SVG_NS = "http://www.w3.org/2000/svg";
   const TAB_COLORS = ["--indigo", "--vermilion", "--matcha", "--yamabuki", "--fuji", "--asagi"];
   const DURATION_OPTIONS = [15, 30, 45, 60, 90, 120, 180, 240];
-  const VIEWS = ["day", "week", "month", "habits", "dump", "shopping"];
+  const VIEWS = ["day", "week", "month", "habits", "dump", "shopping", "snippets"];
+  // Views without dates: no previous/next or "today" in the top bar.
+  const PLAIN_VIEWS = new Set(["dump", "shopping", "snippets"]);
 
   const $ = (id) => document.getElementById(id);
   const els = {
@@ -137,6 +140,19 @@
     shopCopy: $("shopCopy"),
     shopReminders: $("shopReminders"),
     shopSendHint: $("shopSendHint"),
+    snippetsView: $("snippetsView"),
+    snipNew: $("snipNew"),
+    snipSearch: $("snipSearch"),
+    snipFindHint: $("snipFindHint"),
+    snipList: $("snipList"),
+    snipEmpty: $("snipEmpty"),
+    snipEditTitle: $("snipEditTitle"),
+    snipSaved: $("snipSaved"),
+    snipForm: $("snipForm"),
+    snipName: $("snipName"),
+    snipCode: $("snipCode"),
+    snipDelete: $("snipDelete"),
+    snipCopy: $("snipCopy"),
     dumpCount: $("dumpCount"),
     dumpForm: $("dumpForm"),
     dumpInput: $("dumpInput"),
@@ -424,6 +440,7 @@
     // Brain dump: thoughts waiting to be sorted, [{ id, text, createdAt }].
     dump: Store.loadArray(KEYS.dump).filter((note) => note && typeof note.text === "string" && note.text.trim()),
     shopping: Planner.normalizeShopping(Store.loadObject(KEYS.shopping)),
+    snippets: Planner.normalizeSnippets(Store.loadArray(KEYS.snippets)),
     // Read-only events from subscribed calendars (desktop only).
     calendars: [],
     events: [],
@@ -449,6 +466,7 @@
 
   const persistDump = () => Store.save(KEYS.dump, state.dump);
   const persistShopping = () => Store.save(KEYS.shopping, state.shopping);
+  const persistSnippets = () => Store.save(KEYS.snippets, state.snippets);
 
   // Unsorted notes from the 1.x Brain Inbox come over once (the old key is
   // left untouched).
@@ -777,7 +795,85 @@
       "aria-pressed": String(current === mood),
       title: `${t(`mood-${mood}`)} — ${t(`moodHint-${mood}`)}`,
     }, moodEl(mood), h("span", { text: t(`mood-${mood}`) }))));
+    renderQuickMood(current);
   }
+
+  // ---------- water and mood as shortcuts ----------
+  // The day list shows two small buttons instead of the full modules: one
+  // opens the module in a sheet, "+" adds a glass right away. Hidden modules
+  // (Settings → Day page) hide their shortcut too.
+  const quick = {
+    water: document.getElementById("quickWater"),
+    waterIcon: document.getElementById("quickWaterIcon"),
+    waterText: document.getElementById("quickWaterText"),
+    add: document.getElementById("quickWaterAdd"),
+    mood: document.getElementById("quickMood"),
+    load: document.getElementById("quickLoad"),
+    loadFill: document.getElementById("quickLoadFill"),
+    loadText: document.getElementById("quickLoadText"),
+    moodFace: document.getElementById("quickMoodFace"),
+    moodText: document.getElementById("quickMoodText"),
+    sheet: document.getElementById("quickSheet"),
+    title: document.getElementById("quickTitle"),
+    body: document.getElementById("quickBody"),
+    open: null,
+  };
+
+  function renderQuickWater(count, target, bottle) {
+    const icon = glassEl(bottle);
+    quick.waterIcon.replaceChildren(icon);
+    quick.water.classList.toggle("has-water", count > 0);
+    quick.water.classList.toggle("is-met", count >= target);
+    quick.waterText.textContent = `${count}/${target}`;
+    quick.add.setAttribute("aria-label", t("quickAddGlass"));
+    quick.add.title = t("quickAddGlass");
+  }
+
+  function renderQuickMood(mood) {
+    const face = mood ? moodEl(mood) : moodEl("okay");
+    quick.moodFace.replaceChildren(...(face ? [face] : []));
+    quick.mood.classList.toggle("is-empty", !mood);
+    quick.moodText.textContent = mood ? t(`mood-${mood}`) : t("quickMood");
+  }
+
+  function renderQuickVisibility() {
+    const modules = state.settings.dayModules;
+    quick.water.parentElement.hidden = modules.water === "hidden";
+    quick.mood.hidden = modules.mood === "hidden";
+    quick.load.hidden = modules.load === "hidden";
+  }
+
+  function openQuick(id) {
+    const el = moduleEl(id);
+    if (!el || quick.open) return;
+    const marker = document.createComment("quick");
+    el.before(marker);
+    el.classList.remove("is-collapsed");
+    quick.open = { el, marker };
+    quick.title.textContent = t({ water: "water", mood: "dayMood", load: "load" }[id]);
+    quick.body.replaceChildren(el);
+    quick.sheet.showModal();
+  }
+
+  quick.sheet.addEventListener("close", () => {
+    if (!quick.open) return;
+    quick.open.marker.replaceWith(quick.open.el);
+    quick.open = null;
+    applyDayModules();
+  });
+  document.getElementById("quickDone").addEventListener("click", () => quick.sheet.close());
+  quick.sheet.addEventListener("click", (event) => {
+    if (tappedOutside(quick.sheet, event)) quick.sheet.close();
+  });
+  quick.water.addEventListener("click", () => openQuick("water"));
+  quick.mood.addEventListener("click", () => openQuick("mood"));
+  quick.load.addEventListener("click", () => openQuick("load"));
+  quick.add.addEventListener("click", () => {
+    const iso = anchorISO();
+    state.water = Planner.setWater(state.water, iso, (state.water[iso] || 0) + 1);
+    persistWater();
+    renderWater(iso);
+  });
 
   // A glass (or bottle) outline with the water level inside, on an 18×22 grid.
   function glassEl(bottle) {
@@ -821,6 +917,7 @@
       ? [h("span", { class: "water-met", text: over > 0 ? `✓ ${t("waterGoalMet")} · +${Planner.formatVolume(over, I18n.language)}` : `✓ ${t("waterGoalMet")}` })]
       : []));
     els.waterSum.classList.toggle("is-done", count >= target);
+    renderQuickWater(count, target, bottle);
   }
 
   function weekDays() {
@@ -843,6 +940,191 @@
 
   const holidayFor = (iso) => Planner.holidayName(iso, I18n.language, state.settings.holidays);
 
+  // ---------- snippets ----------
+  // Code and commands kept to copy again. The list is on the left (click a
+  // name to copy); the one being edited is on the right, saved as it is
+  // typed.
+  let snipEditing = null;      // id of the snippet on the right page, or null for a new one
+  let snipSaveTimer = 0;
+  let snipCopiedId = null;     // shows "Copied" on that row for a moment
+  let snipCopiedTimer = 0;
+  const snippetById = (id) => state.snippets.find((entry) => entry.id === id) || null;
+
+  function renderSnippets() {
+    const query = els.snipSearch.value;
+    const list = Planner.listSnippets(state.snippets, query);
+    els.snipEmpty.hidden = list.length > 0;
+    els.snipFindHint.hidden = !query.trim() || !list.length;
+    els.snipEmpty.textContent = state.snippets.length ? t("snipNone", { q: query.trim() }) : t("snipEmpty");
+    els.snipList.replaceChildren(...list.map((entry, index) => {
+      const lines = entry.code.split("\n").filter((line) => line.trim());
+      const copied = snipCopiedId === entry.id;
+      return h("li", { class: `snip-item${entry.id === snipEditing ? " is-open" : ""}${index === 0 && query.trim() ? " is-first" : ""}`, "data-snip": entry.id },
+        h("button", { type: "button", class: "snip-open", "data-snip-open": entry.id },
+          h("span", { class: "snip-label", text: Planner.snippetName(entry) || t("snipUntitled") }),
+          entry.title && lines.length ? h("code", { class: "snip-peek", text: lines.slice(0, 2).join("\n") }) : null),
+        h("button", {
+          type: "button", class: `btn snip-copy${copied ? " is-copied" : ""}`, "data-snip-copy": entry.id,
+          "aria-label": `${t("snipCopy")}: ${Planner.snippetName(entry)}`,
+          text: copied ? `✓ ${t("snipCopiedShort")}` : t("snipCopyShort"),
+        }));
+    }));
+    fillSnipEditor();
+  }
+
+  // The right page shows the snippet being edited; it is only rewritten
+  // when another snippet is opened, never under the cursor.
+  function fillSnipEditor(force = false) {
+    const entry = snipEditing ? snippetById(snipEditing) : null;
+    if (snipEditing && !entry) snipEditing = null;
+    els.snipEditTitle.textContent = t(entry ? "snipEditing" : "snipNewTitle");
+    els.snipDelete.hidden = !entry;
+    if (!force) return;
+    els.snipName.value = entry?.title || "";
+    els.snipCode.value = entry?.code || "";
+    els.snipSaved.textContent = "";
+  }
+
+  function openSnippet(id, { focus = false } = {}) {
+    saveSnippetNow();
+    snipEditing = snippetById(id) ? id : null;
+    if (state.view !== "snippets") setView("snippets");
+    else renderSnippets();
+    fillSnipEditor(true);
+    if (focus) els.snipCode.focus();
+    flash(els.snipList.querySelector(`[data-snip="${CSS.escape(id)}"]`));
+  }
+
+  function newSnippet() {
+    saveSnippetNow();
+    snipEditing = null;
+    renderSnippets();
+    fillSnipEditor(true);
+    els.snipName.focus();
+  }
+
+  function saveSnippetNow() {
+    if (!snipSaveTimer) return;
+    clearTimeout(snipSaveTimer);
+    snipSaveTimer = 0;
+    const { snippets, id } = Planner.saveSnippet(state.snippets, { id: snipEditing, title: els.snipName.value, code: els.snipCode.value });
+    if (snippets !== state.snippets && JSON.stringify(snippets) !== JSON.stringify(state.snippets)) {
+      state.snippets = snippets;
+      persistSnippets();
+      els.snipSaved.textContent = t("snipSaved");
+    }
+    if (id) snipEditing = id;
+    renderSnippets();
+    renderSidebar();
+  }
+
+  function scheduleSnippetSave() {
+    els.snipSaved.textContent = "";
+    clearTimeout(snipSaveTimer);
+    snipSaveTimer = setTimeout(() => {
+      snipSaveTimer = -1;
+      saveSnippetNow();
+    }, 500);
+  }
+
+  async function copySnippet(id) {
+    const entry = snippetById(id);
+    if (!entry || !entry.code) {
+      toast(t("snipNothing"));
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(entry.code);
+    } catch {
+      toast(t("snipCopyFailed"));
+      return;
+    }
+    toast(t("snipCopied", { name: Planner.snippetName(entry) }));
+    snipCopiedId = id;
+    clearTimeout(snipCopiedTimer);
+    snipCopiedTimer = setTimeout(() => {
+      snipCopiedId = null;
+      if (state.view === "snippets") renderSnippets();
+    }, 1600);
+    if (state.view === "snippets") renderSnippets();
+  }
+
+  els.snipNew.addEventListener("click", newSnippet);
+  els.snipSearch.addEventListener("input", renderSnippets);
+  els.snipSearch.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      const first = Planner.listSnippets(state.snippets, els.snipSearch.value)[0];
+      if (first) copySnippet(first.id);
+    } else if (event.key === "Escape" && els.snipSearch.value) {
+      event.preventDefault();
+      event.stopPropagation();
+      els.snipSearch.value = "";
+      renderSnippets();
+    }
+  });
+  els.snipList.addEventListener("click", (event) => {
+    const copy = event.target.closest("[data-snip-copy]");
+    const open = event.target.closest("[data-snip-open]");
+    if (copy) copySnippet(copy.dataset.snipCopy);
+    else if (open) openSnippet(open.dataset.snipOpen);
+  });
+  els.snipName.addEventListener("input", scheduleSnippetSave);
+  els.snipCode.addEventListener("input", scheduleSnippetSave);
+  [els.snipName, els.snipCode].forEach((field) => field.addEventListener("blur", saveSnippetNow));
+  els.snipForm.addEventListener("submit", (event) => event.preventDefault());
+  els.snipForm.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      saveSnippetNow();
+      if (snipEditing) copySnippet(snipEditing);
+      return;
+    }
+    // Tab indents in the code (Shift+Tab takes one level back); Esc leaves
+    // the field, so Tab still moves on from there.
+    if (event.target !== els.snipCode || event.key !== "Tab" || event.metaKey || event.ctrlKey || event.altKey) return;
+    event.preventDefault();
+    const field = els.snipCode;
+    const { selectionStart: start, selectionEnd: end, value } = field;
+    const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+    if (event.shiftKey) {
+      const block = value.slice(lineStart, end);
+      const outdented = block.replace(/^(\t| {1,2})/gm, "");
+      field.setRangeText(outdented, lineStart, end, "select");
+      if (start === end) field.setSelectionRange(Math.max(lineStart, start - (block.length - outdented.length)), Math.max(lineStart, start - (block.length - outdented.length)));
+    } else if (value.slice(start, end).includes("\n")) {
+      const block = value.slice(lineStart, end);
+      field.setRangeText(block.replace(/^/gm, "\t"), lineStart, end, "select");
+    } else {
+      field.setRangeText("\t", start, end, "end");
+    }
+    scheduleSnippetSave();
+  });
+  els.snipCopy.addEventListener("click", () => {
+    saveSnippetNow();
+    if (snipEditing) copySnippet(snipEditing);
+    else toast(t("snipNothing"));
+  });
+  els.snipDelete.addEventListener("click", () => {
+    const entry = snippetById(snipEditing);
+    if (!entry) return;
+    clearTimeout(snipSaveTimer);
+    snipSaveTimer = 0;
+    const before = state.snippets;
+    state.snippets = Planner.removeSnippet(state.snippets, entry.id);
+    persistSnippets();
+    snipEditing = null;
+    renderSnippets();
+    fillSnipEditor(true);
+    renderSidebar();
+    toast(t("snipRemoved", { name: Planner.snippetName(entry) }), t("undo"), () => {
+      state.snippets = before;
+      persistSnippets();
+      openSnippet(entry.id);
+      renderSidebar();
+    });
+  });
+
   // Fills a page footer with the chosen style's quote, or hides it.
   function showQuote(el, n) {
     const quote = Planner.quoteFor(state.settings.quotes, n);
@@ -855,10 +1137,10 @@
     const view = state.view;
     els.rangeSub.textContent = "";
     els.weekProgress.hidden = true;
-    els.navControls.hidden = view === "dump" || view === "shopping";
+    els.navControls.hidden = PLAIN_VIEWS.has(view);
     const now = new Date();
-    if (view === "dump" || view === "shopping") {
-      els.rangeTitle.textContent = t(view === "dump" ? "dumpTitle" : "shopTitle");
+    if (PLAIN_VIEWS.has(view)) {
+      els.rangeTitle.textContent = t({ dump: "dumpTitle", shopping: "shopTitle", snippets: "snipTitle" }[view]);
       return;
     }
 
@@ -981,6 +1263,41 @@
     return parseFloat(getComputedStyle(els.timeline).getPropertyValue("--hour")) || 42;
   }
 
+  // The hour height follows the window: the day's fitted stretch fills the
+  // timeline's height (see Planner.timelineWindow). Hidden, it keeps the
+  // height from the stylesheet.
+  function fitTimeline(work, events, first, last) {
+    const fitted = Planner.timelineWindow({ work, events, first, last });
+    const tablet = document.documentElement.classList.contains("tablet");
+    const px = Planner.fitHourHeight(els.timeline.clientHeight, fitted.to - fitted.from, { min: tablet ? 64 : 34, max: tablet ? 160 : 120 });
+    if (px) els.timeline.style.setProperty("--hour", `${px}px`);
+    return fitted;
+  }
+
+  // A resized window refits the hours, keeping the same time at the top.
+  // The time at the top is remembered as it scrolls: a window that grows
+  // past the old content would otherwise be scrolled back to the top first.
+  if (typeof ResizeObserver === "function") {
+    let lastHeight = 0;
+    let topMinutes = null;
+    let refitting = false;
+    els.timeline.addEventListener("scroll", () => {
+      if (!refitting) topMinutes = (els.timeline.scrollTop / timelineHourHeight()) * 60;
+    }, { passive: true });
+    new ResizeObserver(() => {
+      const height = els.timeline.clientHeight;
+      if (!height || Math.abs(height - lastHeight) < 2) return;
+      lastHeight = height;
+      if (state.view !== "day" || !els.timeline.querySelector(".timeline-inner")) return;
+      const keep = topMinutes ?? (els.timeline.scrollTop / timelineHourHeight()) * 60;
+      refitting = true;
+      renderTimeline(anchorISO());
+      els.timeline.scrollTop = (keep / 60) * timelineHourHeight();
+      topMinutes = keep;
+      requestAnimationFrame(() => { refitting = false; });
+    }).observe(els.timeline);
+  }
+
   function timelineRange(events) {
     const earliest = events.length ? Math.floor(Math.min(...events.map((event) => event.start)) / 60) : TIMELINE_START;
     return { first: Math.min(TIMELINE_START, earliest), last: 24 };
@@ -1046,6 +1363,10 @@
     });
     const events = Planner.layoutTimeline([...items, ...meetings, ...routines]);
     const { first, last } = timelineRange(events);
+    // Working hours: outside them a light shade; lunch a quiet band behind
+    // everything (it isn't a task or a habit, and never blocks a click).
+    const work = Planner.workdayOn(state.settings.workday, iso);
+    const fitted = fitTimeline(work, events, first, last);
     const hour = timelineHourHeight();
     const inner = h("div", { class: "timeline-inner", "data-first-hour": first, style: `height: ${(last - first) * hour}px` });
 
@@ -1059,9 +1380,6 @@
           h("button", { type: "button", class: "hour-slot", "data-slot": half, "aria-label": t("addAtTime", { time: half }) }))));
     }
 
-    // Working hours: outside them a light shade; lunch a quiet band behind
-    // everything (it isn't a task or a habit, and never blocks a click).
-    const work = Planner.workdayOn(state.settings.workday, iso);
     const band = (cls, from, to, children = []) => {
       const top = ((Math.max(from, first * 60) - first * 60) / 60) * hour;
       const bottom = ((Math.min(to, last * 60) - first * 60) / 60) * hour;
@@ -1153,13 +1471,15 @@
     els.timeline.replaceChildren(inner);
     positionNowLine();
 
-    // Scroll once per shown day: to now on today, otherwise to the first
-    // timed item or 8 o'clock.
+    // Scroll once per shown day: to the fitted stretch; on today, to now
+    // when the stretch doesn't hold it on screen.
     if (timelineScrolledFor !== iso) {
       timelineScrolledFor = iso;
-      const focusMinutes = iso === todayISO()
-        ? new Date().getHours() * 60 + new Date().getMinutes() - 60
-        : (events[0]?.start ?? 8 * 60) - 30;
+      const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+      const fits = ((fitted.to - fitted.from) / 60) * hour <= els.timeline.clientHeight + 1;
+      const focusMinutes = iso === todayISO() && (!fits || nowMinutes < fitted.from || nowMinutes > fitted.to)
+        ? nowMinutes - 60
+        : fitted.from;
       els.timeline.scrollTop = Math.max(0, ((focusMinutes - first * 60) / 60) * hour);
     }
   }
@@ -1246,6 +1566,7 @@
       el.classList.toggle("is-off", modules[id] === "hidden");
       el.querySelector("[data-module-toggle]")?.setAttribute("aria-expanded", String(modules[id] === "open"));
     });
+    renderQuickVisibility();
     const hidden = Planner.DAY_MODULES.filter((id) => modules[id] === "hidden");
     els.modulesHidden.hidden = hidden.length === 0;
     els.modulesHidden.replaceChildren(...(hidden.length ? [
@@ -1350,6 +1671,13 @@
         t(`loadText-${level}`),
         candidate ? h("button", { type: "button", class: "load-action", "data-postpone": candidate.id, text: t("loadPostpone", { title: candidate.title }) }) : null) : null,
     ].filter(Boolean));
+    renderQuickLoad(score, level);
+  }
+
+  function renderQuickLoad(score, level) {
+    quick.load.dataset.level = level;
+    quick.loadFill.style.width = `${score * 10}%`;
+    quick.loadText.textContent = `${score}/10 · ${t(`load-${level}`)}`;
   }
 
   const FOCUS_LABELS = { must: "focusMust", could: "focusCould", later: "focusLater" };
@@ -2099,6 +2427,9 @@
     renderViews();
     restoreFocus(memo);
     queueNativeReminders();
+    // The drawer button's badge: what waits there.
+    const waiting = (Number(document.getElementById("inboxCount").textContent) || 0) + (Number(document.getElementById("overdueCount").textContent) || 0);
+    document.getElementById("drawerCount").textContent = waiting ? String(waiting) : "";
   }
 
   function renderViews() {
@@ -2121,12 +2452,14 @@
     els.habitsView.hidden = state.view !== "habits";
     els.dumpView.hidden = state.view !== "dump";
     els.shoppingView.hidden = state.view !== "shopping";
+    els.snippetsView.hidden = state.view !== "snippets";
     renderTopbar();
     if (state.view === "day") renderDayView();
     else if (state.view === "week") renderSpread();
     else if (state.view === "month") renderMonthView();
     else if (state.view === "habits") renderHabitsView();
     else if (state.view === "shopping") renderShopping();
+    else if (state.view === "snippets") renderSnippets();
     else renderDump();
     renderSidebar();
     renderSaveStatus();
@@ -3369,6 +3702,37 @@
     }
   });
   document.getElementById("moreClose").addEventListener("click", closeMore);
+
+  // ---------- tablet: the drawer and the + ----------
+  // "To schedule" and "Overdue" live in a drawer next to the rail; the
+  // floating + writes something down on the open day (or in the drawer).
+  const drawerBtn = document.getElementById("drawerBtn");
+  function setDrawer(open) {
+    appShell.classList.toggle("drawer-open", open);
+    drawerBtn.setAttribute("aria-expanded", String(open));
+  }
+  drawerBtn.addEventListener("click", () => setDrawer(!appShell.classList.contains("drawer-open")));
+  document.addEventListener("click", (event) => {
+    if (!appShell.classList.contains("drawer-open")) return;
+    if (event.target.closest("#sideDrawer, #drawerBtn, dialog")) return;
+    setDrawer(false);
+  }, true);
+  document.querySelectorAll(".nav-btn[data-view]").forEach((button) => button.addEventListener("click", () => setDrawer(false)));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && appShell.classList.contains("drawer-open")) setDrawer(false);
+  });
+  document.getElementById("fabAdd").addEventListener("click", () => {
+    if (state.view === "day") {
+      els.dayView.dataset.pane = "list";
+      els.dayView.querySelectorAll("[data-day-pane]").forEach((button) => button.setAttribute("aria-selected", String(button.dataset.dayPane === "list")));
+      const input = document.getElementById("dayCaptureInput");
+      input.scrollIntoView({ block: "center", behavior: "smooth" });
+      input.focus();
+      return;
+    }
+    setDrawer(true);
+    document.getElementById("inboxInput").focus();
+  });
   // On a phone the day shows either its list or its hours.
   els.dayView.querySelector(".day-switch").addEventListener("click", (event) => {
     const pane = event.target.closest("[data-day-pane]")?.dataset.dayPane;
@@ -3789,7 +4153,7 @@
 
   // ---------- search ----------
   const SEARCH_LABELS = {
-    tag: "searchTags", task: "searchTasks", habit: "searchHabits", shopping: "searchShopping", dump: "viewDump", dayNote: "searchDayNotes",
+    tag: "searchTags", task: "searchTasks", habit: "searchHabits", shopping: "searchShopping", snippet: "searchSnippets", dump: "viewDump", dayNote: "searchDayNotes",
     closure: "searchClosures", mood: "searchMoods", weekNote: "searchWeekNotes",
   };
   let searchResults = [];
@@ -3805,7 +4169,7 @@
 
   function runSearch() {
     searchResults = Planner.search({
-      items: state.items, categories: state.categories, habits: state.habits, shopping: state.shopping, dump: state.dump, dayNotes: state.dayNotes,
+      items: state.items, categories: state.categories, habits: state.habits, shopping: state.shopping, snippets: state.snippets, dump: state.dump, dayNotes: state.dayNotes,
       closures: state.closures, moodNotes: state.moodNotes, weekNotes: state.notes,
     }, els.searchInput.value);
     searchIndex = 0;
@@ -3824,7 +4188,7 @@
       const meta = result.kind === "weekNote" ? t("searchWeekOf", { date: searchDate(result.date) })
         : result.kind === "task" && !result.date ? t("dumpInbox")
           : result.kind === "tag" ? t(result.count === 1 ? "searchTagCountOne" : "searchTagCount", { n: result.count })
-            : result.kind === "habit" || result.kind === "shopping" ? "" : searchDate(result.date);
+            : result.kind === "habit" || result.kind === "shopping" || result.kind === "snippet" ? "" : searchDate(result.date);
       const active = index === searchIndex;
       nodes.push(h("button", {
         type: "button", role: "option", "aria-selected": String(active), "data-index": index,
@@ -3877,6 +4241,8 @@
     } else if (result.kind === "shopping") {
       setView("shopping");
       flash(els.shopGroups.querySelector(`[data-shop="${CSS.escape(result.id)}"]`));
+    } else if (result.kind === "snippet") {
+      openSnippet(result.id);
     } else if (result.kind === "dump") {
       setView("dump");
       flash(els.dumpList.querySelector(`[data-dump="${CSS.escape(result.id)}"]`));
@@ -4386,7 +4752,7 @@
       if (event.key === "Escape") event.target.blur();
       return;
     }
-    const views = { 1: "day", 2: "week", 3: "month", 4: "habits", 5: "dump", 6: "shopping" };
+    const views = { 1: "day", 2: "week", 3: "month", 4: "habits", 5: "dump", 6: "shopping", 7: "snippets" };
     if (views[event.key]) setView(views[event.key]);
     else if (event.key === "n" || event.key === "N") {
       event.preventDefault();
@@ -4397,8 +4763,8 @@
       event.preventDefault();
       openSearch();
     }
-    else if (state.view !== "dump" && state.view !== "shopping" && event.key === "ArrowLeft") shift(-1);
-    else if (state.view !== "dump" && state.view !== "shopping" && event.key === "ArrowRight") shift(1);
+    else if (!PLAIN_VIEWS.has(state.view) && event.key === "ArrowLeft") shift(-1);
+    else if (!PLAIN_VIEWS.has(state.view) && event.key === "ArrowRight") shift(1);
   });
 
   // ---------- moving a timeline block by keyboard ----------

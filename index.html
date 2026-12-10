@@ -3,19 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#284236" />
-    <meta name="description" content="Lowstate — lower your mental entropy. A calm planner for your week." />
+    <meta name="theme-color" content="#171717" />
+    <meta name="description" content="Lowstate by cogitii — a calm planner for your day and week." />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
     <script>
       try {
-        document.documentElement.dataset.theme = localStorage.getItem("type-todo.theme.v1") === "dark" ? "dark" : "light";
-        var cover = localStorage.getItem("type-todo.cover.v1") || "navy";
-        document.documentElement.dataset.cover = cover;
-        var customCover = localStorage.getItem("type-todo.cover-color.v1");
-        if (cover === "custom" && customCover) document.documentElement.style.setProperty("--cover-custom", customCover);
-      } catch { document.documentElement.dataset.theme = "light"; }
+        // Dark (Cogitii's graphite) unless light was chosen.
+        document.documentElement.dataset.theme = localStorage.getItem("type-todo.theme.v1") === "light" ? "light" : "dark";
+      } catch { document.documentElement.dataset.theme = "dark"; }
+      // Tablets (a touch screen at least 700 px wide) get the touch layout;
+      // ?tablet=1 previews it anywhere.
+      (function () {
+        var query = window.matchMedia("(pointer: coarse) and (min-width: 700px)");
+        var forced = /[?&]tablet=1\b/.test(location.search);
+        var apply = function () { document.documentElement.classList.toggle("tablet", forced || query.matches); };
+        apply();
+        if (query.addEventListener) query.addEventListener("change", apply);
+      })();
     </script>
     <title>Lowstate</title>
   </head>
@@ -23,9 +29,10 @@
     <div class="app">
       <aside class="sidebar">
         <div class="brand">
+          <img class="brand-mark" src="assets/brand/lowstate-mark.svg" alt="" aria-hidden="true" />
           <div class="brand-text">
             <strong>Lowstate</strong>
-            <span>lower your mental entropy</span>
+            <span class="brand-by">by <img class="brand-logo" src="assets/brand/cogitii-logo-dark.svg" alt="cogitii" /></span>
           </div>
           <span class="brand-year" id="brandYear" aria-hidden="true"></span>
         </div>
@@ -55,8 +62,17 @@
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 4.5h2.2l2 10.2a1.6 1.6 0 0 0 1.6 1.3h7.6a1.6 1.6 0 0 0 1.6-1.2l1.4-6.3H6.6"/><circle cx="10" cy="19.5" r="1.2"/><circle cx="17" cy="19.5" r="1.2"/></svg>
             <span data-i18n="viewShopping">Shopping</span><span class="count" id="shopCount"></span><kbd>6</kbd>
           </button>
+          <button type="button" class="nav-btn" data-view="snippets">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7.5 4 12l4.5 4.5M15.5 7.5 20 12l-4.5 4.5M13.5 5l-3 14"/></svg>
+            <span data-i18n="viewSnippets">Snippets</span><kbd>7</kbd>
+          </button>
+          <button type="button" class="nav-btn drawer-btn" id="drawerBtn" aria-expanded="false" aria-controls="sideDrawer">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5l2.2-7.2A1.8 1.8 0 0 1 7.9 5h8.2a1.8 1.8 0 0 1 1.7 1.3l2.2 7.2V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/><path d="M4 13.5h4.5l1 2h5l1-2H20"/></svg>
+            <span data-i18n="toSchedule">To schedule</span><span class="count" id="drawerCount"></span>
+          </button>
         </nav>
 
+        <div class="side-drawer" id="sideDrawer">
         <section class="side-section overdue" id="overdueSection" hidden>
           <div class="side-head">
             <h2 data-i18n="overdueTitle">Overdue</h2>
@@ -79,6 +95,7 @@
           <ul class="side-list" id="inboxList"></ul>
           <p class="side-empty" id="inboxEmpty" data-i18n="inboxEmpty"></p>
         </section>
+        </div>
 
         <button type="button" class="more-close" id="moreClose" data-i18n-aria="close" aria-label="Close">
           <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -176,6 +193,26 @@
                 <dt data-i18n="toSchedule">To schedule</dt><dd data-i18n="explainInbox"></dd>
               </dl>
               <p class="closed-line" id="closedLine" hidden></p>
+              <!-- Water and mood as shortcuts: a tap opens them, "+" adds a glass. -->
+              <div class="day-quick" id="dayQuick">
+                <button type="button" class="quick-chip quick-load" id="quickLoad" data-quick="load">
+                  <span class="quick-meter" aria-hidden="true"><span id="quickLoadFill"></span></span>
+                  <span class="quick-label" data-i18n="load">Mental load</span>
+                  <span class="quick-value" id="quickLoadText"></span>
+                </button>
+                <span class="quick-pair">
+                  <button type="button" class="quick-chip quick-water" id="quickWater" data-quick="water">
+                    <span class="quick-icon" id="quickWaterIcon" aria-hidden="true"></span>
+                    <span class="quick-label" data-i18n="water">Water</span>
+                    <span class="quick-value" id="quickWaterText"></span>
+                  </button>
+                  <button type="button" class="quick-add" id="quickWaterAdd">+</button>
+                </span>
+                <button type="button" class="quick-chip quick-mood" id="quickMood" data-quick="mood">
+                  <span class="quick-icon" id="quickMoodFace" aria-hidden="true"></span>
+                  <span class="quick-value" id="quickMoodText"></span>
+                </button>
+              </div>
               <section class="load" id="loadMeter" data-module="load" data-i18n-aria="load"></section>
               <form class="day-capture" id="dayCaptureForm">
                 <span class="day-capture-mark" aria-hidden="true">✎</span>
@@ -372,6 +409,46 @@
             </article>
           </div>
         </section>
+        <section class="view snip-view" id="snippetsView" hidden>
+          <div class="spread snip-spread">
+            <article class="page page-left">
+              <header class="page-head">
+                <div class="week-mark">
+                  <strong data-i18n="snipTitle">Snippets</strong>
+                </div>
+                <button type="button" class="btn snip-new" id="snipNew" data-i18n="snipNew">+ New snippet</button>
+              </header>
+              <label class="day-capture snip-find">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+                <input id="snipSearch" type="search" maxlength="120" autocomplete="off" spellcheck="false" data-i18n-placeholder="snipSearch" data-i18n-aria="snipSearch" />
+                <span class="snip-find-hint" id="snipFindHint" data-i18n="snipFindHint" hidden></span>
+              </label>
+              <ul class="snip-list" id="snipList"></ul>
+              <p class="focus-hint snip-empty" id="snipEmpty"></p>
+            </article>
+
+            <article class="page page-right">
+              <header class="page-head">
+                <div class="week-mark"><strong id="snipEditTitle"></strong></div>
+                <span class="range-mark" id="snipSaved"></span>
+              </header>
+              <form class="snip-form" id="snipForm" autocomplete="off">
+                <input id="snipName" class="snip-name" maxlength="120" spellcheck="false" data-i18n-placeholder="snipNamePlaceholder" data-i18n-aria="snipName" />
+                <textarea id="snipCode" class="snip-code" spellcheck="false" autocapitalize="off" autocorrect="off" wrap="off" data-i18n-placeholder="snipCodePlaceholder" data-i18n-aria="snipCode"></textarea>
+                <div class="dump-form-foot snip-foot">
+                  <span class="field-hint" data-i18n="snipHint">Saved as you type · Tab indents</span>
+                  <span class="btn-row">
+                    <button type="button" class="btn ghost danger" id="snipDelete" data-i18n="snipDelete" hidden>Delete</button>
+                    <button type="button" class="btn primary" id="snipCopy" data-i18n="snipCopy">Copy</button>
+                  </span>
+                </div>
+              </form>
+            </article>
+          </div>
+        </section>
+        <button type="button" class="fab" id="fabAdd" data-i18n-aria="newTask" aria-label="New task">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
       </main>
 
     <!-- Phones: the views as a tab bar; "More" opens the cover (sidebar). -->
@@ -383,6 +460,17 @@
       <button type="button" class="tab-btn" data-tab-more=""><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></svg><span data-i18n="more">More</span></button>
     </nav>
     </div>
+
+    <dialog class="sheet quick-sheet" id="quickSheet" aria-labelledby="quickTitle">
+      <div class="sheet-body">
+        <header class="sheet-head">
+          <h2 class="quick-title" id="quickTitle"></h2>
+          <span class="spacer"></span>
+          <button type="button" class="btn primary" id="quickDone" data-i18n="quickDone">Done</button>
+        </header>
+        <div class="quick-body" id="quickBody"></div>
+      </div>
+    </dialog>
 
     <dialog class="sheet" id="itemDialog" aria-labelledby="itemTitle">
       <form class="sheet-body" id="itemForm" method="dialog">
@@ -436,7 +524,6 @@
           <div class="seg focus-seg" id="itemFocus" role="group" data-i18n-aria="focusLabel">
             <button type="button" data-focus="must" data-i18n="focusMustShort">MUST DO</button>
             <button type="button" data-focus="could" data-i18n="focusCouldShort">COULD DO</button>
-            <button type="button" data-focus="later" data-i18n="focusLaterShort">NOT TODAY</button>
           </div>
         </div>
 
@@ -598,7 +685,8 @@
               <button type="button" data-value="dark" data-i18n="dark">DARK</button>
             </div>
           </div>
-          <div class="set-row">
+          <!-- Lowstate by cogitii: the cover is always Cogitii's graphite. -->
+          <div class="set-row" hidden>
             <span data-i18n="coverColor">Cover color</span>
             <div class="seg swatches" data-setting="cover">
               <button type="button" data-value="green" data-i18n-aria="coverGreen" data-i18n-title="coverGreen"></button>

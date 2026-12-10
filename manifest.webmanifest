@@ -1,12 +1,12 @@
 {
   "name": "Lowstate",
   "short_name": "Lowstate",
-  "description": "Lower your mental entropy. A calm planner for your week.",
+  "description": "Lowstate by cogitii. A calm planner for your day and week.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f0e8",
-  "theme_color": "#284236",
+  "background_color": "#171717",
+  "theme_color": "#171717",
   "orientation": "any",
   "icons": [
     {

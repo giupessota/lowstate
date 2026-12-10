@@ -1,8 +1,8 @@
 {
   "name": "lowstate-desktop",
-  "version": "2.7.4",
+  "version": "3.0.0",
   "private": true,
-  "description": "Lowstate \u2014 lower your mental entropy. A calm weekly planner for Windows and macOS.",
+  "description": "Lowstate — lower your mental entropy. A calm weekly planner for Windows and macOS.",
   "author": "Giuliana Pessota",
   "main": "main.cjs",
   "scripts": {
@@ -23,6 +23,7 @@
     "@capacitor/cli": "^8.6.3",
     "@capacitor/core": "^8.6.3",
     "@capacitor/ios": "^8.6.3",
+    "@fontsource-variable/inter": "^5.3.0",
     "electron": "^37.10.3",
     "electron-builder": "^26.0.12"
   },
@@ -63,11 +64,11 @@
       "entitlements": "desktop/entitlements.mac.plist",
       "entitlementsInherit": "desktop/entitlements.mac.plist",
       "extendInfo": {
-        "NSAppleEventsUsageDescription": "Lowstate adds your shopping list to Reminders when you ask it to. / O Lowstate coloca sua lista de compras no Lembretes quando voc\u00ea pede."
+        "NSAppleEventsUsageDescription": "Lowstate adds your shopping list to Reminders when you ask it to. / O Lowstate coloca sua lista de compras no Lembretes quando você pede."
       }
     },
     "win": {
-      "icon": "assets/icon.ico",
+      "icon": "assets/icon-win.png",
       "artifactName": "${productName}-Setup-${version}-${arch}.${ext}",
       "target": [
         "nsis"

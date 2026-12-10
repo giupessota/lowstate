@@ -246,6 +246,7 @@
     "type-todo.planner.habits.v1": "array",
     "type-todo.planner.categories.v1": "array",
     "type-todo.planner.dump.v1": "array",
+    "type-todo.planner.snippets.v1": "array",
     "type-todo.planner.settings.v1": "object",
     "type-todo.planner.habitlog.v1": "object",
     "type-todo.planner.daynotes.v1": "object",
