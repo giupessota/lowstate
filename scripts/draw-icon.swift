@@ -5,6 +5,7 @@ import AppKit
 // and the "ii" itself, small, as the signature. Drawn on a 1024 square.
 //   mode "full": full-bleed and opaque (iOS rounds it itself)
 //   mode "mac":  Apple's grid, an 824 rounded body with a margin
+//   mode "win":  a rounded body almost edge to edge, transparent corners
 let mode = CommandLine.arguments[1], out = CommandLine.arguments[2]
 
 let graphite = NSColor(srgbRed: 0x17/255, green: 0x17/255, blue: 0x17/255, alpha: 1)
@@ -46,11 +47,12 @@ let context = NSGraphicsContext.current!.cgContext
 // Work top-down, like the SVG: flip the y axis.
 context.translateBy(x: 0, y: 1024)
 context.scaleBy(x: 1, y: -1)
-let inset: CGFloat = mode == "mac" ? 100 : 0
+let inset: CGFloat = mode == "mac" ? 100 : mode == "win" ? 24 : 0
 let size = 1024 - 2 * inset
 graphite.setFill()
-if mode == "mac" {
-  NSBezierPath(roundedRect: NSRect(x: inset, y: inset, width: size, height: size), xRadius: 185, yRadius: 185).fill()
+if mode == "mac" || mode == "win" {
+  let radius: CGFloat = mode == "mac" ? 185 : 210
+  NSBezierPath(roundedRect: NSRect(x: inset, y: inset, width: size, height: size), xRadius: radius, yRadius: radius).fill()
 } else {
   NSRect(x: 0, y: 0, width: 1024, height: 1024).fill()
 }
@@ -71,12 +73,12 @@ ii(800, 790, 1.25).forEach { $0.fill() }
 NSGraphicsContext.restoreGraphicsState()
 var data = rep.representation(using: .png, properties: [:])!
 if mode == "full" {
-  // iOS app icons must be opaque.
-  let opaque = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1024, pixelsHigh: 1024, bitsPerSample: 8, samplesPerPixel: 3, hasAlpha: false, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-  NSGraphicsContext.saveGraphicsState()
-  NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: opaque)
-  rep.draw(in: NSRect(x: 0, y: 0, width: 1024, height: 1024))
-  NSGraphicsContext.restoreGraphicsState()
-  data = opaque.representation(using: .png, properties: [:])!
+  // iOS app icons must be opaque: the drawing is copied onto a bitmap with
+  // no alpha channel (straight through CoreGraphics; drawing the NSImageRep
+  // into an alpha-less AppKit context left it all black).
+  let space = CGColorSpace(name: CGColorSpace.sRGB)!
+  let opaque = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+  opaque.draw(rep.cgImage!, in: CGRect(x: 0, y: 0, width: 1024, height: 1024))
+  data = NSBitmapImageRep(cgImage: opaque.makeImage()!).representation(using: .png, properties: [:])!
 }
 try! data.write(to: URL(fileURLWithPath: out))
